@@ -50,7 +50,11 @@ pre,.scroll{overflow-x:auto}
 <style>
 header.top{background:var(--tealbg);color:var(--on)}
 header.top .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-top:28px;padding-bottom:24px}
-header.top h1{font-size:clamp(30px,5vw,48px)}
+header.top h1{font-size:clamp(30px,5vw,48px);cursor:pointer}
+.backbar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--rule);display:none}
+.backbar .wrap{display:flex;gap:10px;align-items:center;padding-top:8px;padding-bottom:8px}
+.backbar button{font-weight:600}
+.backbar span{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header.top p{margin:6px 0 0;opacity:.85;font-size:15px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools input[type=month]{width:auto;background:transparent;color:var(--on);border-color:rgba(255,255,255,.5);color-scheme:dark}
@@ -61,7 +65,7 @@ header.top p{margin:6px 0 0;opacity:.85;font-size:15px}
 <header class="top">
   <div class="wrap">
     <div>
-      <h1 id="pageTitle">Accounts book</h1>
+      <h1 id="pageTitle" title="Go to dashboard">Accounts book</h1>
       <p id="pageSub">Bank book · Creditors · Local expenses</p>
     </div>
     <div class="tools">
@@ -72,6 +76,7 @@ header.top p{margin:6px 0 0;opacity:.85;font-size:15px}
     </div>
   </div>
 </header>
+<nav class="backbar" id="backbar"><div class="wrap"><button class="pri" id="bBack2">← Dashboard</button><span id="backName"></span></div></nav>
 <div class="wrap"><div id="status">Connecting…</div></div>
 
 <style>
@@ -135,7 +140,7 @@ tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
 <main class="wrap" id="ledger">
   <div class="lhead">
     <div>
-      <button id="bBack" style="margin-bottom:14px">← All accounts</button>
+      <button id="bBack" style="margin-bottom:14px">← Back to dashboard</button>
       <div class="kind" id="lKind"></div>
       <h2 id="lName"></h2>
     </div>
@@ -306,7 +311,7 @@ function render(){
   $('month').value=month;
   $('pageSub').textContent='Balances at the end of '+monthName(month);
   if(route.startsWith('a-')&&S.acc.has(route.slice(2))){showLedger(route.slice(2));return}
-  $('home').style.display='';$('ledger').style.display='none';$('pageTitle').textContent='Accounts book';
+  $('home').style.display='';$('ledger').style.display='none';$('pageTitle').textContent='Accounts book';$('backbar').style.display='none';
   const accs=[...S.acc.values()];
   const tot={bank:0,creditor:0,expense:0},cnt={bank:0,creditor:0,expense:0};
   const st=new Map(accs.map(a=>[a.id,stats(a,month)]));
@@ -347,7 +352,7 @@ function render(){
 /* ---------- ledger ---------- */
 function showLedger(id){
   const a=S.acc.get(id),K=KINDS[a.kind];
-  $('home').style.display='none';$('ledger').style.display='';
+  $('home').style.display='none';$('ledger').style.display='block';$('backbar').style.display='block';$('backName').textContent=a.name;
   $('pageTitle').textContent=a.name;
   $('lKind').textContent=K.label+(a.note?' · '+a.note:'');
   $('lName').textContent=a.name;
@@ -374,7 +379,16 @@ function showLedger(id){
   <tbody>${q?'':bfRow}${rows||`<tr><td colspan="7" class="mut">${q?'Nothing matches that search.':'No transactions in this period. Use “Add transaction” or import a sheet.'}</td></tr>`}</tbody>
   <tfoot><tr><td colspan="4">${n} transaction${n===1?'':'s'} · final balance</td><td class="num">${money(tIn)}</td><td class="num">${money(tOut)}</td><td class="num${cls(fin)}">${q?'':money(fin)}</td></tr></tfoot>`;
 }
-function go(r){route=r;try{history.replaceState(null,'',r?'#'+r:location.pathname+location.search)}catch(e){location.hash=r}render();scrollTo(0,0)}
+function go(r){
+  const home=location.pathname+location.search;
+  try{
+    if(r&&!route){history.pushState({r},'','#'+r)}          // dashboard -> ledger: add a step, so Back returns
+    else if(!r&&route&&history.state&&history.state.r){history.back();return}  // ledger -> dashboard: undo that step
+    else history.replaceState(r?{r}:null,'',r?'#'+r:home);
+  }catch(e){location.hash=r}
+  route=r;render();scrollTo(0,0);
+}
+addEventListener('popstate',()=>{route=location.hash.slice(1);document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));render();scrollTo(0,0)});
 addEventListener('hashchange',()=>{route=location.hash.slice(1);render()});
 route=location.hash.slice(1);
 
@@ -562,7 +576,7 @@ async function sample(){
 /* ---------- events ---------- */
 $('month').onchange=()=>{if($('month').value){month=$('month').value;render()}};
 $('bImport').onclick=openImport;$('bAddAcc').onclick=()=>openAcc(null);$('bExport').onclick=exportXlsx;
-$('bBack').onclick=()=>go('');
+$('bBack').onclick=()=>go('');$('bBack2').onclick=()=>go('');$('pageTitle').onclick=()=>{if(route)go('')};
 $('bAddTx').onclick=()=>openTx(route.slice(2));
 $('bEditAcc').onclick=()=>openAcc(S.acc.get(route.slice(2)));
 $('lRange').onchange=render;$('lSearch').oninput=render;
@@ -573,7 +587,7 @@ const setView=v=>{homeView=v;try{localStorage.setItem('ab_view',v)}catch(e){}ren
 $('vDash').onclick=()=>setView('dash');$('vTable').onclick=()=>setView('table');$('dSearch').oninput=render;
 $('lTable').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openTx(route.slice(2),S.tx.get(tr.dataset.id))};
 for(const id of ['sections','lTable'])$(id).onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('tr[data-id]'))e.target.click()};
-addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.ov.on')&&route){go('');return}if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))});
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')});
 
 render();
