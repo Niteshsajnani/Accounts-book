@@ -59,7 +59,6 @@ header.top p{margin:6px 0 0;opacity:.85;font-size:15px}
       <button id="bImport" class="pri">Import Excel</button>
       <button id="bAddAcc">New account</button>
       <button id="bExport">Export</button>
-      <button id="bOut">Sign out</button>
     </div>
   </div>
 </header>
@@ -174,16 +173,6 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
   <div class="acts"><button type="button" class="dan" id="txDel">Delete</button><span class="sp"></span><button type="button" id="txCancel">Cancel</button><button class="pri">Save</button></div>
 </form></div>
 
-<div class="ov" id="ovLogin" style="background:var(--tealbg)"><form class="box" id="fLogin" style="margin-top:8vh">
-  <h3>Sign in to your accounts book</h3>
-  <div class="grid">
-    <label>Email<input type="email" id="lgEmail" required autocomplete="email"></label>
-    <label>Password<input type="password" id="lgPass" required minlength="6" autocomplete="current-password"></label>
-  </div>
-  <div class="err" id="lgErr"></div>
-  <div class="acts"><button type="submit" id="lgUp">Create account</button><button type="submit" class="pri" id="lgIn">Sign in</button></div>
-</form></div>
-
 <div class="ov" id="ovImp"><div class="box wide">
   <h3>Import from Excel</h3>
   <label>Excel or CSV file<input type="file" id="impFile" accept=".xlsx,.xls,.xlsm,.csv,.ods"></label>
@@ -216,8 +205,8 @@ legend{font-size:13px;font-weight:600;padding:0 6px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 /* ======= YOUR SUPABASE SETTINGS (Project Settings → API) ======= */
-const SUPABASE_URL='https://YOUR-PROJECT-ID.supabase.co';
-const SUPABASE_ANON_KEY='YOUR-ANON-PUBLIC-KEY';
+const SUPABASE_URL='https://wbxkvjdzqtmzhwwuwthx.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_HQTURFIiX86o9P_KSBBTFA_XSuM8ym4';
 /* =============================================================== */
 {
 const $=i=>document.getElementById(i);
@@ -241,7 +230,7 @@ const KINDS={
 const ORDER=['bank','creditor','expense'];
 
 /* ---------- storage: Supabase ---------- */
-const S={acc:new Map(),tx:new Map(),ready:false,user:null};
+const S={acc:new Map(),tx:new Map(),ready:false};
 let month=today().slice(0,7),route='';
 const SB=(window.supabase&&!SUPABASE_URL.includes('YOUR-'))?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const toRow={
@@ -271,26 +260,11 @@ async function loadAll(){
     const [a,t]=await Promise.all([fetchAll('accounts'),fetchAll('txns')]);
     S.acc.clear();for(const r of a)S.acc.set(r.id,{...r,open:+r.open});
     S.tx.clear();for(const r of t)S.tx.set(r.id,fromTx(r));
-    S.ready=true;setStatus('Signed in as '+(S.user?.email||'')+' · saved in your Supabase database');render();
+    S.ready=true;setStatus('Saved in your Supabase database');render();
   }catch(e){setStatus('Could not load your books: '+e.message)}
 }
-async function startAuth(){
-  if(!SB){$('ovLogin').classList.add('on');$('lgErr').textContent='Supabase is not set up yet: put your project URL and anon key at the top of index.html.';return}
-  const {data}=await SB.auth.getSession();
-  S.user=data.session?.user||null;
-  if(S.user){$('ovLogin').classList.remove('on');loadAll()}else $('ovLogin').classList.add('on');
-  SB.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;if(u&&(!S.user||u.id!==S.user.id)){S.user=u;$('ovLogin').classList.remove('on');loadAll()}if(!u&&S.user){S.user=null;S.acc.clear();S.tx.clear();render();$('ovLogin').classList.add('on')}});
-}
-$('fLogin').onsubmit=async e=>{e.preventDefault();$('lgErr').textContent='';
-  const email=$('lgEmail').value.trim(),password=$('lgPass').value,signup=e.submitter?.id==='lgUp';
-  try{
-    if(signup){const {data}=chk(await SB.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}));if(!data.session)$('lgErr').textContent='Account created. Check your email to confirm it, then sign in.'}
-    else chk(await SB.auth.signInWithPassword({email,password}));
-  }catch(err){$('lgErr').textContent=err.message}
-};
-$('bOut').onclick=()=>SB?.auth.signOut();
-addEventListener('focus',()=>{if(S.user&&S.ready&&!document.querySelector('.ov.on'))loadAll()});
-startAuth();
+if(SB){loadAll()}else setStatus('Supabase is not set up: put your project URL and key at the top of the script in index.html.');
+addEventListener('focus',()=>{if(SB&&S.ready&&!document.querySelector('.ov.on'))loadAll()});
 
 /* ---------- maths ---------- */
 function txOf(accId){return [...S.tx.values()].filter(t=>t.acc===accId).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.seq||0)-(b.seq||0))}
@@ -553,8 +527,8 @@ $('sections').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.
   const tr=e.target.closest('tr[data-id]');if(tr)go('a-'+tr.dataset.id)};
 $('lTable').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)openTx(route.slice(2),S.tx.get(tr.dataset.id))};
 for(const id of ['sections','lTable'])$(id).onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('tr[data-id]'))e.target.click()};
-addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on:not(#ovLogin)').forEach(o=>o.classList.remove('on'))});
-for(const o of document.querySelectorAll('.ov:not(#ovLogin)'))o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'))});
+for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')});
 
 render();
 }
