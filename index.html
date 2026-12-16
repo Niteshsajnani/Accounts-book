@@ -311,7 +311,7 @@ function render(){
   $('month').value=month;
   $('pageSub').textContent='Balances at the end of '+monthName(month);
   if(route.startsWith('a-')&&S.acc.has(route.slice(2))){showLedger(route.slice(2));return}
-  $('home').style.display='';$('ledger').style.display='none';$('pageTitle').textContent='Accounts book';$('backbar').style.display='none';
+  lastLedger=null;$('home').style.display='';$('ledger').style.display='none';$('pageTitle').textContent='Accounts book';$('backbar').style.display='none';
   const accs=[...S.acc.values()];
   const tot={bank:0,creditor:0,expense:0},cnt={bank:0,creditor:0,expense:0};
   const st=new Map(accs.map(a=>[a.id,stats(a,month)]));
@@ -350,8 +350,14 @@ function render(){
 }
 
 /* ---------- ledger ---------- */
+let lastLedger=null;
 function showLedger(id){
   const a=S.acc.get(id),K=KINDS[a.kind];
+  if(lastLedger!==id){                       // opening an account: start fresh
+    lastLedger=id;$('lSearch').value='';
+    const st0=month+'-01',en0=endOf(month),tx0=txOf(id);
+    $('lRange').value=(tx0.length&&!tx0.some(t=>t.date>=st0&&t.date<=en0))?'all':'month';
+  }
   $('home').style.display='none';$('ledger').style.display='block';$('backbar').style.display='block';$('backName').textContent=a.name;
   $('pageTitle').textContent=a.name;
   $('lKind').textContent=K.label+(a.note?' · '+a.note:'');
