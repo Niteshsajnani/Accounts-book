@@ -198,7 +198,7 @@ main{padding:12px}
 
 <!-- DASHBOARD -->
 <main id="pDash">
-  <p id="status">Connecting…</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><p id="status" style="margin:0">Connecting…</p><button class="pri" data-new="">＋ New account</button></div>
   <div class="stats" id="stats"></div>
   <div id="dashBody"></div>
 </main>
@@ -207,22 +207,19 @@ main{padding:12px}
 <main id="pAcc" hidden>
   <div class="split">
     <div class="card">
+      <button class="pri" id="bNewAcc" style="width:100%;margin-bottom:10px">＋ New account</button>
       <input class="lsearch" id="listSearch" type="search" placeholder="Find an account…" aria-label="Find an account">
       <div id="accList"></div>
-      <div class="add">
-        <input id="newName" placeholder="New account name" aria-label="New account name">
-        <button class="pri" id="bNewAcc">Add</button>
-        <select id="newKind" aria-label="New account type"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="creditor">Creditor</option><option value="expense">Local expense (cash)</option></select>
-      </div>
     </div>
     <div class="card" id="sr">
-      <div id="noAcc" class="empty-state" hidden><b>No account selected</b>Pick an account on the left, or add a new one.</div>
+      <div id="noAcc" class="empty-state" hidden><b>No account selected</b>Pick an account on the left, or create a new one.<div class="row"><button class="pri" data-new="">＋ New account</button></div></div>
       <div id="accView">
         <div class="top">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <div><div class="acc-kind" id="aKind"></div><span class="acc-title" id="aName"></span></div>
             <button class="pri" id="bEntry">＋ Add Entry</button>
-            <span class="actions"><button class="more" id="bAccMenu" aria-label="Account actions">＋</button></span>
+            <button id="bEditAcc">Edit account</button>
+            <button class="del" id="bDelAcc">Delete account</button>
           </div>
           <div class="big"><span class="mut" id="aBalL">Balance</span><div id="aBal"></div><span class="mut" id="aAsOf"></span></div>
         </div>
@@ -299,7 +296,7 @@ main{padding:12px}
   </div>
   <p class="hint" id="accHint"></p>
   <p class="msg" id="accErr"></p>
-  <div class="btns"><button type="button" id="accCancel">Cancel</button><span class="sp"></span><button class="pri">Save</button></div>
+  <div class="btns"><button type="button" class="del" id="accDel">Delete account</button><span class="sp"></span><button type="button" id="accCancel">Cancel</button><button class="pri" id="accSave">Save</button></div>
 </form></div>
 
 <div class="ov" id="ovConfirm"><div class="box" style="width:min(420px,96%)">
@@ -468,11 +465,11 @@ function renderDash(){
   $('stats').innerHTML=[['bank','Bank balance'],['tmoney','T-Money'],['expense','Cash in hand'],['creditor','Owed to creditors']].map(([k,l])=>`<div class="card stat"><span>${l}</span><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><small>${cnt[k]} account${cnt[k]===1?'':'s'}</small></div>`).join('')
     +`<div class="card stat net"><span>Net position</span><b>${money(net)}</b><small>at end of ${esc(monthName(month))}</small></div>`;
   if(!accs.length){
-    $('dashBody').innerHTML=S.ready?`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or add your first bank, T-Money, creditor or expense account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-act="accounts">Add an account</button><button data-act="sample">Try with sample data</button></div></div>`:'';
+    $('dashBody').innerHTML=S.ready?`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or add your first bank, T-Money, creditor or expense account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`:'';
     return;
   }
   $('dashBody').innerHTML=ORDER.map(k=>{const K=KINDS[k],list=accsOf(k);if(!list.length)return '';
-    return `<div class="grph"><h3>${K.label}</h3><b class="${balCls(k,tot[k])}">${money(tot[k])}</b></div><div class="acards">`+list.map(a=>{const s=st.get(a.id);
+    return `<div class="grph"><h3>${K.label}</h3><span style="display:flex;gap:12px;align-items:center"><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><button data-new="${k}" style="padding:4px 10px;font-size:13px;min-height:0">＋ Add</button></span></div><div class="acards">`+list.map(a=>{const s=st.get(a.id);
       return `<button class="acard k-${k}" data-id="${esc(a.id)}"><span class="lb">${esc(K.bal)}</span><span class="nm">${esc(a.name)}</span><span class="amt ${balCls(k,s.close)}">${money(s.close)}</span><span class="mv"><span>${esc(K.inL)} ${money(s.ins)}</span><span>${esc(K.outL)} ${money(s.outs)}</span></span></button>`}).join('')+'</div>'}).join('');
 }
 
@@ -581,24 +578,34 @@ $('aTable').onclick=e=>{const b=e.target.closest('.more[data-tx]');if(!b)return;
   if($('menu').classList.contains('open')&&$('menu').dataset.for===t.id){closeMenu();return}$('menu').dataset.for=t.id;
   openMenu(b,[['Edit',()=>openEntry(t)],['Delete',async()=>{if(!await confirmBox('Delete this entry ('+t.type+', '+money(t.inA||t.outA)+')?'))return;
     try{await del('txns',t.id);render();toast('Entry deleted · '+t.type+' · '+money(t.inA||t.outA),'del')}catch(err){toast('Could not delete: '+(err.message||err),'err')}},'del']])};
-$('bAccMenu').onclick=e=>{e.stopPropagation();const a=S.acc.get(sel);if(!a)return;$('menu').dataset.for='acc';
-  openMenu($('bAccMenu'),[['Edit account',()=>openAcc(a)],['Import into this account',()=>openImport()],['Delete account',async()=>{
-    if(!await confirmBox('Delete '+a.name+' and all its '+txOf(a.id).length+' entries?'))return;
-    try{await delAccount(a.id);sel=null;lastSel=null;render();toast('Account deleted · '+a.name,'del')}catch(err){toast('Could not delete: '+(err.message||err),'err')}},'del']])};
+async function deleteAcc(a){
+  const n=txOf(a.id).length;
+  if(!await confirmBox('Delete the account “'+a.name+'”'+(n?' and all its '+n+' entr'+(n===1?'y':'ies'):'')+'? This cannot be undone.'))return false;
+  try{await delAccount(a.id);sel=null;lastSel=null;render();toast('Account deleted · '+a.name,'del');return true}catch(err){toast('Could not delete: '+(err.message||err),'err');return false}
+}
+$('bEditAcc').onclick=()=>{const a=S.acc.get(sel);if(a)openAcc(a)};
+$('bDelAcc').onclick=()=>{const a=S.acc.get(sel);if(a)deleteAcc(a)};
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)openAcc(null,b.dataset.new||undefined)});
 
 /* ---------- add / edit account ---------- */
-$('bNewAcc').onclick=async()=>{const name=$('newName').value.trim();if(!name){$('newName').focus();return}
-  const o={id:uid('a'),created:Date.now(),name,kind:$('newKind').value,open:0,note:''};
-  try{await put('accounts',o);$('newName').value='';sel=o.id;go('a-'+o.id);toast(KINDS[o.kind].label+' account added · '+name,'ok')}catch(err){toast('Could not add: '+(err.message||err),'err')}};
-$('newName').onkeydown=e=>{if(e.key==='Enter')$('bNewAcc').click()};
+$('bNewAcc').onclick=()=>openAcc(null);
 let editAcc=null;
-function openAcc(a){editAcc=a;$('accTitle').textContent='Edit account';$('accName').value=a.name;$('accKind').value=a.kind;$('accOpen').value=a.open?String(a.open):'';$('accNote').value=a.note||'';$('accErr').textContent='';accHint();$('ovAcc').classList.add('on');$('accName').focus()}
+function openAcc(a,kind){editAcc=a||null;
+  $('accTitle').textContent=a?'Edit account':'New account';$('accSave').textContent=a?'Save':'Create account';$('accDel').hidden=!a;
+  $('accName').value=a?.name||'';$('accKind').value=a?.kind||kind||'bank';$('accOpen').value=a?.open?String(a.open):'';$('accNote').value=a?.note||'';
+  $('accErr').textContent='';accHint();$('ovAcc').classList.add('on');$('accName').focus()}
+$('accDel').onclick=async()=>{if(!editAcc)return;$('ovAcc').classList.remove('on');await deleteAcc(editAcc)};
 function accHint(){$('accHint').textContent={bank:'Opening balance = money in the bank before your first entry.',tmoney:'Opening balance = T-Money balance before your first entry.',creditor:'Opening balance = amount you already owed this creditor.',expense:'Opening balance = cash in hand before your first entry.'}[$('accKind').value]}
 $('accKind').onchange=accHint;
 $('accCancel').onclick=()=>$('ovAcc').classList.remove('on');
 $('fAcc').onsubmit=async e=>{e.preventDefault();const name=$('accName').value.trim();if(!name){$('accErr').textContent='Give the account a name.';return}
-  const o={...editAcc,name,kind:$('accKind').value,open:parseNum($('accOpen').value),note:$('accNote').value.trim()};
-  try{await put('accounts',o);$('ovAcc').classList.remove('on');render();toast('Account updated · '+name,'ok')}catch(err){$('accErr').textContent='Could not save: '+(err.message||err)}};
+  const isNew=!editAcc;
+  const o={...(editAcc||{id:uid('a'),created:Date.now()}),name,kind:$('accKind').value,open:parseNum($('accOpen').value),note:$('accNote').value.trim()};
+  $('accSave').disabled=true;
+  try{await put('accounts',o);$('ovAcc').classList.remove('on');
+    if(isNew){sel=o.id;lastSel=null;go('a-'+o.id);toast(KINDS[o.kind].label+' account created · '+name,'ok')}else{render();toast('Account updated · '+name,'ok')}}
+  catch(err){$('accErr').textContent='Could not save: '+(err.message||err)}
+  $('accSave').disabled=false};
 
 /* ---------- funds position ---------- */
 function renderFunds(){
