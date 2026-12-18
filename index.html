@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Accounts Book</title>
 <meta name="theme-color" content="#2f5bea">
-<meta name="description" content="Bank book, T-Money, creditor and local expense ledgers with funds position and cheque book.">
+<meta name="description" content="Bank book, T-Money and cash ledgers with funds position and cheque book.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -176,7 +176,7 @@ main{padding:12px}
 .form-actions button{flex:1}
 .more{width:40px;height:40px}
 .menu button{padding:12px 14px}
-.stat b{font-size:19px}.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:12px}.stat.net{grid-column:1/-1}
+.stat b{font-size:19px}.stats{grid-template-columns:1fr 1fr;gap:8px}.stat{padding:12px}
 }
 </style></head><body>
 <header>
@@ -257,7 +257,7 @@ main{padding:12px}
   <div class="card">
     <div class="pagehead">
       <div><div class="acc-kind" id="fAsOf"></div><h2>Funds position</h2></div>
-      <div class="big"><span class="mut">Net position</span><div id="fNet"></div><span class="mut">available funds − creditors</span></div>
+      <div class="big"><span class="mut">Total funds</span><div id="fNet"></div><span class="mut">bank + T-Money + cash</span></div>
     </div>
     <div class="minis" id="fMinis"></div>
     <div class="wrap"><table id="fTable"></table></div>
@@ -269,7 +269,7 @@ main{padding:12px}
 <main id="pChq" hidden>
   <div class="card">
     <div class="pagehead">
-      <div><div class="acc-kind">All bank accounts</div><h2>Cheque book</h2></div>
+      <div><div class="acc-kind">Bank and T-Money cheques</div><h2>Cheque book</h2></div>
       <div class="big"><span class="mut">Issued, not yet cleared</span><div id="cPend" class="owe"></div><span class="mut" id="cPendN"></span></div>
     </div>
     <div class="minis" id="cMinis"></div>
@@ -290,7 +290,7 @@ main{padding:12px}
   <h3 id="accTitle">Edit account</h3>
   <div class="grid">
     <div><label for="accName">Account name</label><input id="accName" required></div>
-    <div><label for="accKind">Account type</label><select id="accKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="creditor">Creditor</option><option value="expense">Local expense (cash)</option></select></div>
+    <div><label for="accKind">Account type</label><select id="accKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option></select></div>
     <div><label for="accOpen">Opening balance</label><input id="accOpen" inputmode="decimal" placeholder="0.00"></div>
     <div><label for="accNote">Notes</label><input id="accNote" placeholder="Account no., contact…"></div>
   </div>
@@ -318,7 +318,7 @@ main{padding:12px}
         <div><label for="impMode">Target</label><select id="impMode"><option value="existing">An existing account</option><option value="new">A new account</option><option value="column">Account named in a column</option></select></div>
         <div id="impAccL"><label for="impAcc">Account</label><select id="impAcc"></select></div>
         <div id="impNewL"><label for="impNew">New account name</label><input id="impNew"></div>
-        <div id="impKindL"><label for="impKind">Type for new accounts</label><select id="impKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="creditor">Creditor</option><option value="expense">Local expense (cash)</option></select></div>
+        <div id="impKindL"><label for="impKind">Type for new accounts</label><select id="impKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option></select></div>
       </div>
     </fieldset>
     <fieldset><legend>Match your columns</legend>
@@ -353,12 +353,11 @@ const fd=d=>d?d.split('-').reverse().join('-'):'';
 const endOf=m=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo,0);return m+'-'+pad(d.getDate())};
 
 const KINDS={
- bank:{label:'Bank book',inL:'Deposit',outL:'Withdrawal',bal:'Bank balance',types:[['Deposit','in'],['Cash deposit','in'],['Transfer in','in'],['Withdrawal','out'],['Cheque payment','out'],['Bill payment','out'],['Transfer out','out'],['Bank charges','out'],['Opening balance','in']]},
- tmoney:{label:'T-Money',inL:'Received',outL:'Paid out',bal:'T-Money balance',types:[['Cash in','in'],['Received','in'],['Transfer in','in'],['Payment','out'],['Bill payment','out'],['Cash out','out'],['Transfer out','out'],['Fees','out'],['Opening balance','in']]},
- creditor:{label:'Creditors',inL:'Bill amount',outL:'Paid',bal:'Balance owed',types:[['Bill','in'],['Purchase','in'],['Payment','out'],['Bill payment','out'],['Debit note / return','out'],['Discount','out'],['Opening balance','in']]},
- expense:{label:'Local expense',inL:'Cash received',outL:'Spent',bal:'Cash in hand',types:[['Cash received','in'],['Refund','in'],['Expense','out'],['Bill payment','out'],['Purchase','out'],['Opening balance','in']]}
+ bank:{label:'Bank book',inL:'Deposit',outL:'Withdrawal',bal:'Bank balance',types:[['Deposit','in'],['Cash deposit','in'],['Cheque deposit','in'],['Transfer in','in'],['Withdrawal','out'],['Cheque payment','out'],['Bill payment','out'],['Transfer out','out'],['Bank charges','out'],['Opening balance','in']]},
+ tmoney:{label:'T-Money',inL:'Received',outL:'Paid out',bal:'T-Money balance',types:[['Cash in','in'],['Received','in'],['Transfer in','in'],['Cheque deposit','in'],['Payment','out'],['Cheque payment','out'],['Bill payment','out'],['Cash out','out'],['Transfer out','out'],['Fees','out'],['Opening balance','in']]},
+ expense:{label:'Cash',inL:'Cash received',outL:'Spent',bal:'Cash in hand',types:[['Cash received','in'],['Refund','in'],['Expense','out'],['Bill payment','out'],['Purchase','out'],['Opening balance','in']]}
 };
-const ORDER=['bank','tmoney','creditor','expense'];
+const ORDER=['bank','tmoney','expense'];
 const FUNDS=['bank','tmoney','expense'];
 const isVoid=t=>/^(Cancelled|Bounced)$/.test(t.chqStatus||'');
 const tin=t=>isVoid(t)?0:(+t.inA||0), tout=t=>isVoid(t)?0:(+t.outA||0);
@@ -422,8 +421,10 @@ function stats(acc,m){
   for(const t of txOf(acc.id)){const d=tin(t)-tout(t);all+=d;n++;if(t.date<start)bf+=d;else if(t.date<=end){ins+=tin(t);outs+=tout(t)}}
   return {bf,ins,outs,close:bf+ins-outs,all,n};
 }
+const okAcc=id=>{const a=S.acc.get(id);return !!(a&&KINDS[a.kind])};
+const allAcc=()=>[...S.acc.values()].filter(a=>KINDS[a.kind]);
 const accsOf=k=>[...S.acc.values()].filter(a=>a.kind===k).sort((a,b)=>a.name.localeCompare(b.name));
-/* green row = money paid out to a creditor, or money coming into a bank / T-Money / cash account */
+/* green row = money coming into a bank / T-Money / cash account */
 const rowKind=(kind,t)=>isVoid(t)?'ret':(kind==='creditor'?(t.outA>0?'pay':''):(t.inA>0?'pay':''));
 
 /* ---------- navigation ---------- */
@@ -447,8 +448,8 @@ function render(){
   for(const id of ['pDash','pAcc','pFunds','pChq'])$(id).hidden=id!==p;
   $('tDash').classList.toggle('on',p==='pDash');$('tAcc').classList.toggle('on',p==='pAcc');$('tFunds').classList.toggle('on',p==='pFunds');$('tChq').classList.toggle('on',p==='pChq');
   if(p==='pAcc'){
-    if(route.startsWith('a-')&&S.acc.has(route.slice(2)))sel=route.slice(2);
-    if(!sel||!S.acc.has(sel))sel=(accsOf('bank')[0]||[...S.acc.values()][0]||{}).id||null;
+    if(route.startsWith('a-')&&okAcc(route.slice(2)))sel=route.slice(2);
+    if(!sel||!okAcc(sel))sel=(accsOf('bank')[0]||allAcc()[0]||{}).id||null;
     renderList();renderAccount();
   }else if(p==='pFunds')renderFunds();
   else if(p==='pChq')renderCheques();
@@ -458,14 +459,14 @@ function render(){
 
 /* ---------- dashboard ---------- */
 function renderDash(){
-  const accs=[...S.acc.values()],st=new Map(accs.map(a=>[a.id,stats(a,month)]));
-  const tot={bank:0,tmoney:0,creditor:0,expense:0},cnt={bank:0,tmoney:0,creditor:0,expense:0};
+  const accs=allAcc(),st=new Map(accs.map(a=>[a.id,stats(a,month)]));
+  const tot={bank:0,tmoney:0,expense:0},cnt={bank:0,tmoney:0,expense:0};
   for(const a of accs){tot[a.kind]+=st.get(a.id).close;cnt[a.kind]++}
-  const net=tot.bank+tot.tmoney+tot.expense-tot.creditor;
-  $('stats').innerHTML=[['bank','Bank balance'],['tmoney','T-Money'],['expense','Cash in hand'],['creditor','Owed to creditors']].map(([k,l])=>`<div class="card stat"><span>${l}</span><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><small>${cnt[k]} account${cnt[k]===1?'':'s'}</small></div>`).join('')
-    +`<div class="card stat net"><span>Net position</span><b>${money(net)}</b><small>at end of ${esc(monthName(month))}</small></div>`;
+  const net=tot.bank+tot.tmoney+tot.expense;
+  $('stats').innerHTML=[['bank','Bank balance'],['tmoney','T-Money'],['expense','Cash in hand']].map(([k,l])=>`<div class="card stat"><span>${l}</span><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><small>${cnt[k]} account${cnt[k]===1?'':'s'}</small></div>`).join('')
+    +`<div class="card stat net"><span>Total funds</span><b>${money(net)}</b><small>at end of ${esc(monthName(month))}</small></div>`;
   if(!accs.length){
-    $('dashBody').innerHTML=S.ready?`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or add your first bank, T-Money, creditor or expense account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`:'';
+    $('dashBody').innerHTML=S.ready?`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or add your first bank, T-Money or cash account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`:'';
     return;
   }
   $('dashBody').innerHTML=ORDER.map(k=>{const K=KINDS[k],list=accsOf(k);if(!list.length)return '';
@@ -479,7 +480,7 @@ function renderList(){
   const html=ORDER.map(k=>{const list=accsOf(k).filter(a=>!q||(a.name+' '+(a.note||'')).toLowerCase().includes(q));if(!list.length)return '';
     let tot=0;const items=list.map(a=>{const c=stats(a,month).close;tot+=c;return `<div class="item${a.id===sel?' on':''}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
     return `<div class="gh"><span>${KINDS[k].label}</span><span class="${balCls(k,tot)}">${money(tot)}</span></div>`+items}).join('');
-  $('accList').innerHTML=html||`<div class="empty-state" style="padding:20px 8px">${S.acc.size?'No account matches.':'<b>No accounts yet</b>Type a name below, pick a type and press Add.'}</div>`;
+  $('accList').innerHTML=html||`<div class="empty-state" style="padding:20px 8px">${allAcc().length?'No account matches.':'<b>No accounts yet</b>Tap “＋ New account” above to create one.'}</div>`;
 }
 
 /* ---------- account ledger (right) ---------- */
@@ -595,7 +596,7 @@ function openAcc(a,kind){editAcc=a||null;
   $('accName').value=a?.name||'';$('accKind').value=a?.kind||kind||'bank';$('accOpen').value=a?.open?String(a.open):'';$('accNote').value=a?.note||'';
   $('accErr').textContent='';accHint();$('ovAcc').classList.add('on');$('accName').focus()}
 $('accDel').onclick=async()=>{if(!editAcc)return;$('ovAcc').classList.remove('on');await deleteAcc(editAcc)};
-function accHint(){$('accHint').textContent={bank:'Opening balance = money in the bank before your first entry.',tmoney:'Opening balance = T-Money balance before your first entry.',creditor:'Opening balance = amount you already owed this creditor.',expense:'Opening balance = cash in hand before your first entry.'}[$('accKind').value]}
+function accHint(){$('accHint').textContent={bank:'Opening balance = money in the bank before your first entry.',tmoney:'Opening balance = T-Money balance before your first entry.',expense:'Opening balance = cash in hand before your first entry.'}[$('accKind').value]}
 $('accKind').onchange=accHint;
 $('accCancel').onclick=()=>$('ovAcc').classList.remove('on');
 $('fAcc').onsubmit=async e=>{e.preventDefault();const name=$('accName').value.trim();if(!name){$('accErr').textContent='Give the account a name.';return}
@@ -610,18 +611,16 @@ $('fAcc').onsubmit=async e=>{e.preventDefault();const name=$('accName').value.tr
 /* ---------- funds position ---------- */
 function renderFunds(){
   $('fAsOf').textContent='As at end of '+monthName(month);
-  const accs=[...S.acc.values()],st=new Map(accs.map(a=>[a.id,stats(a,month)]));
+  const accs=allAcc(),st=new Map(accs.map(a=>[a.id,stats(a,month)]));
   const sum=k=>accsOf(k).reduce((t,a)=>t+st.get(a.id).close,0);
-  const avail=FUNDS.reduce((t,k)=>t+sum(k),0),owed=sum('creditor'),net=avail-owed;
+  const avail=FUNDS.reduce((t,k)=>t+sum(k),0),net=avail;
   $('fNet').textContent=money(net);$('fNet').className=net<0?'owe':'';
-  $('fMinis').innerHTML=[['Bank',sum('bank')],['T-Money',sum('tmoney')],['Cash in hand',sum('expense')],['Total available',avail],['Owed to creditors',owed]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
+  $('fMinis').innerHTML=[['Bank',sum('bank')],['T-Money',sum('tmoney')],['Cash in hand',sum('expense')],['Total funds',avail]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
   const base=FUNDS.reduce((t,k)=>t+accsOf(k).reduce((u,a)=>u+Math.max(0,st.get(a.id).close),0),0)||1;
   const row=(a,share)=>{const v=st.get(a.id).close;return `<tr data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td>${esc(KINDS[a.kind].label)}</td><td>${share?`<div class="sharebar"><i style="width:${(Math.max(0,v)/base*100).toFixed(1)}%"></i></div>`:''}</td><td class="r ${balCls(a.kind,v)}">${money(v)}</td></tr>`};
   let h='<thead><tr><th>Account</th><th>Type</th><th>Share of funds</th><th class="r">Balance</th></tr></thead><tbody>';
   for(const k of FUNDS){const g=accsOf(k);if(!g.length)continue;h+=`<tr class="grp"><td colspan="3">${KINDS[k].label}</td><td class="r">${money(sum(k))}</td></tr>`+g.map(a=>row(a,true)).join('')}
-  h+=`<tr class="subtot"><td colspan="3">Total available funds</td><td class="r">${money(avail)}</td></tr>`;
-  h+=`<tr class="grp"><td colspan="3">Less: owed to creditors</td><td class="r owe">${money(-owed)}</td></tr>`+accsOf('creditor').filter(a=>Math.abs(st.get(a.id).close)>0.004).map(a=>row(a,false)).join('');
-  h+=`<tr class="netrow"><td colspan="3">Net position</td><td class="r">${money(net)}</td></tr></tbody>`;
+  h+=`<tr class="netrow"><td colspan="3">Total funds</td><td class="r">${money(avail)}</td></tr></tbody>`;
   $('fTable').innerHTML=h;
   const pend=chequeList().filter(t=>(t.chqStatus||'Issued')==='Issued'&&t.date<=endOf(month));
   const pAmt=pend.reduce((u,t)=>u+(+t.outA||0)-(+t.inA||0),0);
@@ -630,10 +629,10 @@ function renderFunds(){
 $('fTable').onclick=e=>{const tr=e.target.closest('tr[data-go]');if(tr)go('a-'+tr.dataset.go)};
 
 /* ---------- cheque book ---------- */
-function chequeList(){return [...S.tx.values()].filter(t=>t.chqNo&&S.acc.get(t.acc))}
+function chequeList(){return [...S.tx.values()].filter(t=>t.chqNo&&okAcc(t.acc))}
 function renderCheques(){
   const all=chequeList(),cur=$('cAcc').value;
-  const ids=[...new Set(all.map(t=>t.acc).concat(accsOf('bank').map(a=>a.id)))];
+  const ids=[...new Set(accsOf('bank').concat(accsOf('tmoney')).map(a=>a.id).concat(all.map(t=>t.acc)))];
   $('cAcc').innerHTML='<option value="">All accounts</option>'+ids.map(id=>`<option value="${esc(id)}">${esc(S.acc.get(id).name)}</option>`).join('');
   if(ids.includes(cur))$('cAcc').value=cur;
   const amt=t=>(+t.outA||0)||(+t.inA||0),stOf=t=>t.chqStatus||'Issued';
@@ -653,7 +652,7 @@ $('cTable').onchange=async e=>{const s=e.target.closest('select[data-tx]');if(!s
   try{await put('txns',{...t,chqStatus:s.value});render();toast('Cheque '+t.chqNo+' marked '+s.value,'ok')}catch(err){toast('Could not save: '+(err.message||err),'err')}};
 $('cTable').onclick=e=>{const b=e.target.closest('.more[data-chq]');if(!b)return;e.stopPropagation();const t=S.tx.get(b.dataset.chq);if(!t)return;
   openMenu(b,[['Edit in its account',()=>{sel=t.acc;lastSel=t.acc;go('a-'+t.acc);setTimeout(()=>openEntry(t),0)}],['Open account',()=>go('a-'+t.acc)]])};
-$('bAddChq').onclick=()=>{const id=$('cAcc').value||(accsOf('bank')[0]||{}).id;if(!id){toast('Add a bank account first.','err');go('accounts');return}
+$('bAddChq').onclick=()=>{const id=$('cAcc').value||(accsOf('bank')[0]||accsOf('tmoney')[0]||{}).id;if(!id){toast('Create a bank or T-Money account first.','err');openAcc(null,'bank');return}
   sel=id;lastSel=id;go('a-'+id);setTimeout(()=>openEntry(null,{type:'Cheque payment',chq:true}),0)};
 
 /* ---------- import ---------- */
@@ -716,7 +715,7 @@ function defType(kind,t){const K=KINDS[kind];if(t.type)return t.type;if(/opening
 function preview(){
   impTarget();const m=$('impMode').value,list=mapRows();let msg='';
   if(m==='column'&&map.acct==null)msg='Choose which column holds the account name.';
-  if(m==='existing'&&!S.acc.size)msg='There are no accounts yet. Choose “A new account”.';
+  if(m==='existing'&&!allAcc().length)msg='There are no accounts yet. Choose “A new account”.';
   $('impErr').textContent=msg;
   const kind=m==='existing'?(S.acc.get($('impAcc').value)?.kind||'bank'):$('impKind').value,K=KINDS[kind];
   $('impPrev').innerHTML=`<table><thead><tr>${m==='column'?'<th>Account</th>':''}<th>Date</th><th>Type</th><th>Bill / ref</th><th>Description</th><th>Payment details</th><th>Cheque</th><th class="r">${K.inL}</th><th class="r">${K.outL}</th></tr></thead><tbody>${list.slice(0,30).map(t=>`<tr>${m==='column'?`<td>${esc(t.acct)}</td>`:''}<td>${fd(t.date)}</td><td>${esc(defType(kind,t))}</td><td>${esc(t.bill)}</td><td>${esc(t.desc)}</td><td>${esc(t.pay)}</td><td>${esc(t.chqNo)}</td><td class="r">${t.inA?money(t.inA):''}</td><td class="r">${t.outA?money(t.outA):''}</td></tr>`).join('')}</tbody></table>`;
@@ -724,9 +723,9 @@ function preview(){
   $('impGo').disabled=!list.length||!!msg;
 }
 function openImport(){
-  $('impAcc').innerHTML=[...S.acc.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${KINDS[a.kind].label})</option>`).join('');
-  if(sel&&S.acc.has(sel)&&pageOf(route)==='pAcc')$('impAcc').value=sel;
-  $('impMode').value=S.acc.size?'existing':'new';impTarget();$('impErr').textContent='';$('impBar').hidden=true;
+  $('impAcc').innerHTML=allAcc().sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${KINDS[a.kind].label})</option>`).join('');
+  if(sel&&okAcc(sel)&&pageOf(route)==='pAcc')$('impAcc').value=sel;
+  $('impMode').value=allAcc().length?'existing':'new';impTarget();$('impErr').textContent='';$('impBar').hidden=true;
   if(WB)preview();$('ovImp').classList.add('on');
 }
 $('impCancel').onclick=()=>$('ovImp').classList.remove('on');
@@ -734,7 +733,7 @@ $('impGo').onclick=async()=>{
   const list=mapRows(),m=$('impMode').value;if(!list.length)return;
   $('impGo').disabled=true;$('impBar').hidden=false;const bar=$('impBar').firstChild;
   try{
-    const byName=new Map([...S.acc.values()].map(a=>[a.name.trim().toLowerCase(),a]));
+    const byName=new Map(allAcc().map(a=>[a.name.trim().toLowerCase(),a]));
     async function accFor(name){
       if(m==='existing')return S.acc.get($('impAcc').value);
       name=(name||'').trim()||'Imported';const k=name.toLowerCase();if(byName.has(k))return byName.get(k);
@@ -785,7 +784,7 @@ async function saveBlob(blob,filename){
 }
 async function downloadExcel(){
   if(!window.ExcelJS){toast('The Excel library could not load. Check your internet connection.','err');return}
-  if(!S.acc.size){toast('There are no accounts to export yet.','err');return}
+  if(!allAcc().length){toast('There are no accounts to export yet.','err');return}
   xlNames.clear();['index','funds position','cheque book'].forEach(n=>xlNames.add(n));
   const wb=new ExcelJS.Workbook();wb.creator='Accounts Book';wb.created=new Date();
   const idxRows=[],sheets=[];
@@ -804,11 +803,8 @@ async function downloadExcel(){
   // funds position
   const fr=[];const sum=k=>accsOf(k).reduce((t,a)=>t+stats(a,month).close,0);
   for(const k of FUNDS){const g=accsOf(k);if(!g.length)continue;fr.push({kind:'head',v:[KINDS[k].label,'',sum(k)]});g.forEach(a=>fr.push({kind:'white',v:['   '+a.name,KINDS[k].label,stats(a,month).close]}))}
-  const avail=FUNDS.reduce((t,k)=>t+sum(k),0),owed=sum('creditor');
-  fr.push({kind:'head',v:['Total available funds','',avail]});
-  fr.push({kind:'yel',v:['Less: owed to creditors','',-owed]});
-  accsOf('creditor').forEach(a=>{const v=stats(a,month).close;if(Math.abs(v)>0.004)fr.push({kind:'white',v:['   '+a.name,'Creditor',v]})});
-  fr.push({kind:'pay',v:['Net position','',avail-owed]});
+  const avail=FUNDS.reduce((t,k)=>t+sum(k),0);
+  fr.push({kind:'pay',v:['Total funds','',avail]});
   xlTable(wb,'Funds position',[['Funds position at end of '+monthName(month),40,null,'left'],['Type',16,null,'center'],['Balance',20,BF,'right']],fr,null,3);
   // cheque book
   const cr=chequeList().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>{const st=t.chqStatus||'Issued';return {kind:st==='Cleared'?'pay':isVoid(t)?'yel':'white',v:[t.chqNo,xlDate(t.date),S.acc.get(t.acc).name,t.desc||t.type,t.bill||'',(+t.outA||0)||(+t.inA||0),st]}});
@@ -822,9 +818,11 @@ async function downloadExcel(){
 /* ---------- sample data ---------- */
 async function sample(){
   const m=month,d=n=>m+'-'+pad(n);
-  const A=[['Main bank account','bank',850000,'Current account'],['Bonne Mère Supplies','creditor',120000,'Office & packaging'],['Atlantic Hardware','creditor',0,''],['Office petty cash','expense',50000,'Local expenses'],['T-Money wallet','tmoney',75000,'Mobile money']].map(([name,kind,open,note])=>({id:uid('a'),created:Date.now(),name,kind,open,note}));
+  const A=[['Main bank account','bank',850000,'Current account'],['Office petty cash','expense',50000,'Local expenses'],['T-Money wallet','tmoney',75000,'Mobile money']].map(([name,kind,open,note])=>({id:uid('a'),created:Date.now(),name,kind,open,note}));
   await putMany('accounts',A);
-  const T=[[0,2,'Deposit','DEP-114','Customer receipts','Cash at counter',420000,0],[0,5,'Cheque payment','INV-2231','Bonne Mère Supplies','',0,120000,'004512','Cleared'],[0,21,'Cheque payment','AH-0912','Atlantic Hardware','',0,50000,'004513','Issued'],[2,21,'Payment','AH-0912','Balance payment','Cheque 004513',0,50000],[4,6,'Received','','Customer payment','T-Money ref 7781',45000,0],[4,11,'Bill payment','NET-12','Internet bill','T-Money',0,12500],[0,9,'Bank charges','','Monthly fees','Auto debit',0,3500],[0,14,'Transfer out','','Top-up petty cash','Transfer ref 88213',0,60000],[1,3,'Bill','INV-2231','Packaging cartons','',85000,0],[1,5,'Payment','INV-2231','Settled','Cheque 004512',0,120000],[1,18,'Bill','INV-2297','Printer paper, toner','',64000,0],[2,8,'Bill','AH-0912','Shelving and fittings','',230000,0],[2,20,'Payment','AH-0912','Part payment','Mobile money',0,100000],[3,14,'Cash received','','From bank','Transfer ref 88213',60000,0],[3,15,'Expense','R-031','Fuel for delivery','Cash',0,18000],[3,17,'Bill payment','CEET-12','Electricity bill','Cash',0,27500],[3,22,'Expense','R-034','Water and cleaning','Cash',0,6200]];
+  const T=[[0,2,'Deposit','DEP-114','Customer receipts','Cash at counter',420000,0],[0,5,'Cheque payment','INV-2231','Bonne Mère Supplies','',0,120000,'004512','Cleared'],[0,9,'Bank charges','','Monthly fees','Auto debit',0,3500],[0,14,'Transfer out','','Top-up petty cash','Transfer ref 88213',0,60000],[0,21,'Cheque payment','AH-0912','Atlantic Hardware','',0,50000,'004513','Issued'],[0,23,'Cheque deposit','','Customer cheque','Ecobank',75000,0,'118734','Cleared'],
+    [2,6,'Received','','Customer payment','T-Money ref 7781',45000,0],[2,11,'Bill payment','NET-12','Internet bill','T-Money',0,12500],[2,16,'Cheque payment','RNT-01','Office rent','',0,30000,'T-00021','Issued'],
+    [1,14,'Cash received','','From bank','Transfer ref 88213',60000,0],[1,15,'Expense','R-031','Fuel for delivery','Cash',0,18000],[1,17,'Bill payment','CEET-12','Electricity bill','Cash',0,27500],[1,22,'Expense','R-034','Water and cleaning','Cash',0,6200]];
   let s=Date.now();await putMany('txns',T.map(([ai,day,type,bill,desc,pay,inA,outA,chqNo,chqStatus])=>({id:uid('t'),seq:s++,acc:A[ai].id,date:d(day),type,bill,desc,pay,inA,outA,chqNo:chqNo||'',chqStatus:chqStatus||'',src:'sample'})));
   render();toast('Sample data added','ok');
 }
