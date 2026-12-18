@@ -19,7 +19,7 @@
 *{box-sizing:border-box}
 html{-webkit-overflow-scrolling:touch}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Aptos,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-font-smoothing:antialiased;overflow-x:hidden;font-variant-numeric:tabular-nums;letter-spacing:-.005em}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:50;box-shadow:0 1px 0 var(--line),0 6px 18px -12px rgba(16,24,40,.25)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:66px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:50;box-shadow:0 1px 0 var(--line),0 6px 18px -12px rgba(16,24,40,.25)}
 h1{font-size:18px;margin:0 12px 0 0;font-weight:700;letter-spacing:-.3px;display:flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap}
 h1::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
@@ -74,8 +74,24 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 .empty-state .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 
 /* accounts page: list + ledger like the supplier ledger */
-.split{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.shell{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start;min-height:calc(100vh - 66px)}
+#side{position:sticky;top:66px;height:calc(100vh - 66px);overflow:auto;background:var(--card);border-right:1px solid var(--line);padding:14px 14px 30px}
+#side .navs{display:grid;gap:6px;margin-bottom:14px}
+#side .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:9px 12px;font-weight:600;color:var(--mut)}
+#side .nav:hover{background:var(--row);border-color:var(--line)}
+#side .nav.on{background:var(--sel);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 35%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+#side .nav i{font-style:normal;width:18px;text-align:center}
+#side hr{border:0;border-top:1px solid var(--line);margin:4px 0 12px}
+.content{min-width:0}
+#sideBtn{display:none}
+#scrim{display:none}
+@media(max-width:900px){
+.shell{grid-template-columns:minmax(0,1fr)}
+#side{position:fixed;top:0;left:0;bottom:0;height:auto;width:min(320px,86vw);z-index:15000;transform:translateX(-105%);transition:transform .22s ease;box-shadow:0 0 40px rgba(0,0,0,.25);padding-top:calc(14px + env(safe-area-inset-top,0px))}
+body.sideopen #side{transform:none}
+body.sideopen #scrim{display:block;position:fixed;inset:0;background:rgba(9,14,25,.4);z-index:14000}
+#sideBtn{display:inline-flex}
+}
 .lsearch{margin-bottom:10px}
 .gh{display:flex;justify-content:space-between;gap:8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--mut);margin:14px 2px 6px}
 .gh:first-child{margin-top:2px}
@@ -164,8 +180,6 @@ legend{font-size:12px;font-weight:700;padding:0 6px;text-transform:uppercase;let
 
 @media(max-width:700px){
 header{padding:10px 14px}
-.tabs{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
-.tab{padding:9px 4px;font-size:12.5px;min-height:42px}
 .hdr-sp{display:none}
 .tools{width:100%;display:flex;flex-wrap:wrap;gap:6px}.tools input{flex:1 1 100%}.tools button{flex:1 1 auto}.tools .themebtn{flex:0 0 42px;height:42px}
 button{min-height:42px}
@@ -180,13 +194,8 @@ main{padding:12px}
 }
 </style></head><body>
 <header>
+  <button id="sideBtn" aria-label="Show ledgers">☰ Ledgers</button>
   <h1 id="brand" title="Dashboard">Accounts Book</h1>
-  <div class="tabs" role="tablist">
-    <button class="tab" id="tDash" data-r="">Dashboard</button>
-    <button class="tab" id="tAcc" data-r="accounts">Accounts</button>
-    <button class="tab" id="tFunds" data-r="funds">Funds position</button>
-    <button class="tab" id="tChq" data-r="cheques">Cheque book</button>
-  </div>
   <span class="sp hdr-sp"></span>
   <div class="tools">
     <input type="month" id="month" aria-label="Month">
@@ -196,6 +205,20 @@ main{padding:12px}
   </div>
 </header>
 
+<div class="shell">
+<aside id="side" aria-label="Ledgers">
+  <nav class="navs">
+    <button class="tab nav" id="tDash" data-r=""><i>▦</i>Dashboard</button>
+    <button class="tab nav" id="tFunds" data-r="funds"><i>Σ</i>Funds position</button>
+    <button class="tab nav" id="tChq" data-r="cheques"><i>✎</i>Cheque book</button>
+  </nav>
+  <hr>
+  <button class="pri" id="bNewAcc" style="width:100%;margin-bottom:10px">＋ New account</button>
+  <input class="lsearch" id="listSearch" type="search" placeholder="Find a ledger…" aria-label="Find a ledger">
+  <div id="accList"></div>
+</aside>
+<div id="scrim"></div>
+<div class="content">
 <!-- DASHBOARD -->
 <main id="pDash">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><p id="status" style="margin:0">Connecting…</p><button class="pri" data-new="">＋ New account</button></div>
@@ -205,14 +228,9 @@ main{padding:12px}
 
 <!-- ACCOUNTS -->
 <main id="pAcc" hidden>
-  <div class="split">
-    <div class="card">
-      <button class="pri" id="bNewAcc" style="width:100%;margin-bottom:10px">＋ New account</button>
-      <input class="lsearch" id="listSearch" type="search" placeholder="Find an account…" aria-label="Find an account">
-      <div id="accList"></div>
-    </div>
+  <div>
     <div class="card" id="sr">
-      <div id="noAcc" class="empty-state" hidden><b>No account selected</b>Pick an account on the left, or create a new one.<div class="row"><button class="pri" data-new="">＋ New account</button></div></div>
+      <div id="noAcc" class="empty-state" hidden><b>No ledger selected</b>Pick a ledger in the sidebar, or create a new one.<div class="row"><button class="pri" data-new="">＋ New account</button></div></div>
       <div id="accView">
         <div class="top">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -242,7 +260,7 @@ main{padding:12px}
 
         <div class="minis" id="aMinis"></div>
         <div class="ledbar">
-          <select id="aRange" aria-label="Show"><option value="month">Selected month</option><option value="all">All transactions</option></select>
+          <select id="aRange" aria-label="Show"><option value="all">All transactions</option><option value="month">Selected month only</option></select>
           <input id="aSearch" type="search" placeholder="Search date, type, bill, description, payment, cheque, amount…">
           <button id="aClear" hidden>Clear</button>
         </div>
@@ -283,6 +301,8 @@ main{padding:12px}
     <p class="note">Change a cheque's status as soon as the bank clears it. Bounced and cancelled cheques don't count in balances.</p>
   </div>
 </main>
+</div>
+</div>
 
 <div class="menu" id="menu"></div>
 
@@ -413,6 +433,8 @@ async function loadAll(){
 }
 if(SB){loadAll()}else setStatus('Supabase is not set up: put your project URL and key at the top of the script in index.html.');
 addEventListener('focus',()=>{if(SB&&S.ready&&$('entryPanel').hidden&&!document.querySelector('.ov.on'))loadAll()});
+/* keep ledgers up to date when entries are added on another phone or laptop */
+setInterval(()=>{if(SB&&S.ready&&document.visibilityState==='visible'&&$('entryPanel').hidden&&!document.querySelector('.ov.on'))loadAll()},30000);
 
 /* ---------- maths ---------- */
 function txOf(accId){return [...S.tx.values()].filter(t=>t.acc===accId).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.seq||0)-(b.seq||0))}
@@ -446,14 +468,15 @@ function render(){
   $('month').value=month;
   const p=pageOf(route);
   for(const id of ['pDash','pAcc','pFunds','pChq'])$(id).hidden=id!==p;
-  $('tDash').classList.toggle('on',p==='pDash');$('tAcc').classList.toggle('on',p==='pAcc');$('tFunds').classList.toggle('on',p==='pFunds');$('tChq').classList.toggle('on',p==='pChq');
+  $('tDash').classList.toggle('on',p==='pDash');$('tFunds').classList.toggle('on',p==='pFunds');$('tChq').classList.toggle('on',p==='pChq');
   if(p==='pAcc'){
     if(route.startsWith('a-')&&okAcc(route.slice(2)))sel=route.slice(2);
     if(!sel||!okAcc(sel))sel=(accsOf('bank')[0]||allAcc()[0]||{}).id||null;
-    renderList();renderAccount();
+    renderAccount();
   }else if(p==='pFunds')renderFunds();
   else if(p==='pChq')renderCheques();
   else renderDash();
+  renderList(p==='pAcc'?sel:null);
   requestAnimationFrame(fitTables);
 }
 
@@ -475,10 +498,10 @@ function renderDash(){
 }
 
 /* ---------- accounts list (left) ---------- */
-function renderList(){
+function renderList(active){
   const q=$('listSearch').value.trim().toLowerCase();
   const html=ORDER.map(k=>{const list=accsOf(k).filter(a=>!q||(a.name+' '+(a.note||'')).toLowerCase().includes(q));if(!list.length)return '';
-    let tot=0;const items=list.map(a=>{const c=stats(a,month).close;tot+=c;return `<div class="item${a.id===sel?' on':''}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
+    let tot=0;const items=list.map(a=>{const c=stats(a,month).close;tot+=c;return `<div class="item${a.id===active?' on':''}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
     return `<div class="gh"><span>${KINDS[k].label}</span><span class="${balCls(k,tot)}">${money(tot)}</span></div>`+items}).join('');
   $('accList').innerHTML=html||`<div class="empty-state" style="padding:20px 8px">${allAcc().length?'No account matches.':'<b>No accounts yet</b>Tap “＋ New account” above to create one.'}</div>`;
 }
@@ -490,7 +513,7 @@ function renderAccount(){
   const K=KINDS[a.kind];
   if(lastSel!==sel){lastSel=sel;$('aSearch').value='';closeEntry(true);
     const st0=month+'-01',en0=endOf(month),tx0=txOf(sel);
-    $('aRange').value=(tx0.length&&!tx0.some(t=>t.date>=st0&&t.date<=en0))?'all':'month';}
+    $('aRange').value='all';}
   $('aKind').textContent=K.label+(a.note?' · '+a.note:'');$('aName').textContent=a.name;
   $('eInL').textContent=K.inL;$('eOutL').textContent=K.outL;
   const s=stats(a,month),all=$('aRange').value==='all',fin=all?s.all:s.close;
@@ -589,7 +612,7 @@ $('bDelAcc').onclick=()=>{const a=S.acc.get(sel);if(a)deleteAcc(a)};
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)openAcc(null,b.dataset.new||undefined)});
 
 /* ---------- add / edit account ---------- */
-$('bNewAcc').onclick=()=>openAcc(null);
+$('bNewAcc').onclick=()=>{sideClose();openAcc(null)};
 let editAcc=null;
 function openAcc(a,kind){editAcc=a||null;
   $('accTitle').textContent=a?'Edit account':'New account';$('accSave').textContent=a?'Save':'Create account';$('accDel').hidden=!a;
@@ -828,19 +851,21 @@ async function sample(){
 }
 
 /* ---------- events ---------- */
-for(const b of document.querySelectorAll('.tab'))b.onclick=()=>go(b.dataset.r);
+for(const b of document.querySelectorAll('.tab'))b.onclick=()=>{sideClose();go(b.dataset.r)};
 $('brand').onclick=()=>go('');
 $('month').onchange=()=>{if($('month').value){month=$('month').value;render()}};
 $('bExcel').onclick=downloadExcel;$('bImport').onclick=openImport;
 $('dashBody').onclick=e=>{const c=e.target.closest('.acard[data-id]');if(c){sel=c.dataset.id;go('a-'+c.dataset.id);return}
   const b=e.target.closest('button[data-act]');if(!b)return;
   if(b.dataset.act==='import')openImport();if(b.dataset.act==='accounts')go('accounts');if(b.dataset.act==='sample'){b.disabled=true;sample()}};
-$('accList').onclick=e=>{const it=e.target.closest('.item[data-id]');if(!it)return;sel=it.dataset.id;go('a-'+sel);
-  if(innerWidth<=900)setTimeout(()=>$('sr').scrollIntoView({behavior:'smooth',block:'start'}),50)};
+$('accList').onclick=e=>{const it=e.target.closest('.item[data-id]');if(!it)return;sel=it.dataset.id;lastSel=null;sideClose();go('a-'+sel)};
+function sideClose(){document.body.classList.remove('sideopen')}
+$('sideBtn').onclick=()=>document.body.classList.toggle('sideopen');
+$('scrim').onclick=sideClose;
 $('accList').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('.item'))e.target.click()};
-$('listSearch').oninput=renderList;
+$('listSearch').oninput=()=>renderList(pageOf(route)==='pAcc'?sel:null);
 $('aRange').onchange=render;$('aSearch').oninput=()=>{renderAccount();fitTables()};$('aClear').onclick=()=>{$('aSearch').value='';renderAccount()};
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('menu').classList.contains('open')){closeMenu();return}const ov=document.querySelector('.ov.on');if(ov){if(ov.id!=='ovConfirm')ov.classList.remove('on');return}if(entryOpen){closeEntry();return}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('sideopen')){sideClose();return}if($('menu').classList.contains('open')){closeMenu();return}const ov=document.querySelector('.ov.on');if(ov){if(ov.id!=='ovConfirm')ov.classList.remove('on');return}if(entryOpen){closeEntry();return}});
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovConfirm')o.classList.remove('on')});
 
 render();
