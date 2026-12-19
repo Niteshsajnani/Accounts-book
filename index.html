@@ -204,7 +204,7 @@ main{padding:12px}
   <span class="sp hdr-sp"></span>
   <div class="tools">
     <input type="month" id="month" aria-label="Month">
-    <button class="pri" id="bExcel" title="Download all accounts as a styled Excel workbook">Download Excel</button>
+    <button class="pri" id="bExcel" title="Export a cash book, bank book, expenses or everything to Excel">Export Excel</button>
     <button id="bImport">Import Excel</button>
     <button class="themebtn" id="themebtn" aria-label="Switch light or dark theme">☾</button>
   </div>
@@ -254,6 +254,7 @@ main{padding:12px}
             <div><label for="eBill">Bill / reference</label><input id="eBill" autocomplete="off"></div>
             <div class="wide"><label for="eDesc">Description</label><input id="eDesc" placeholder="What it was for" autocomplete="off"></div>
             <div class="wide"><label for="ePay">Payment details</label><input id="ePay" placeholder="Cash, T-Money ref, transfer ref…" autocomplete="off"></div>
+            <div id="eHeadW"><label for="eHead">Expense head</label><input id="eHead" list="headList" placeholder="e.g. Fuel, Transport" autocomplete="off"><datalist id="headList"></datalist></div>
             <div><label for="eChq">Cheque no.</label><input id="eChq" placeholder="If paid by cheque" autocomplete="off"></div>
             <div><label for="eChqS">Cheque status</label><select id="eChqS"><option value="">Issued (default)</option><option>Issued</option><option>Cleared</option><option>Bounced</option><option>Cancelled</option></select></div>
             <div><label for="eIn" id="eInL">In</label><input id="eIn" inputmode="decimal" placeholder="0.00"></div>
@@ -323,6 +324,20 @@ main{padding:12px}
   <p class="msg" id="accErr"></p>
   <div class="btns"><button type="button" class="del" id="accDel">Delete account</button><span class="sp"></span><button type="button" id="accCancel">Cancel</button><button class="pri" id="accSave">Save</button></div>
 </form></div>
+
+<div class="ov" id="ovExp"><div class="box">
+  <h3>Export to Excel</h3>
+  <div class="grid">
+    <div><label for="xPart">What to export</label><select id="xPart"><option value="expense">Cash book</option><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="spend">Expenses (category wise)</option><option value="all">Everything (all ledgers)</option></select></div>
+    <div id="xAccW"><label for="xAcc">Account</label><select id="xAcc"></select></div>
+    <div id="xFmtW"><label for="xFmt">Format</label><select id="xFmt"><option value="daily">Daily cash book (one sheet per day)</option><option value="table">Ledger table (one row per entry)</option></select></div>
+    <div id="xPerW"><label for="xPer">Period</label><select id="xPer"><option value="day">One day</option><option value="month">Whole month</option><option value="all">All entries</option></select></div>
+    <div id="xDayW"><label for="xDay">Day</label><input type="date" id="xDay"></div>
+    <div id="xMonW"><label for="xMon">Month</label><input type="month" id="xMon"></div>
+  </div>
+  <p class="hint" id="xHint"></p><p class="msg" id="xErr"></p>
+  <div class="btns"><button type="button" id="xCancel">Cancel</button><span class="sp"></span><button type="button" class="pri" id="xGo">Download</button></div>
+</div></div>
 
 <div class="ov" id="ovConfirm"><div class="box" style="width:min(420px,96%)">
   <h3>Confirm</h3><p id="cfMsg" style="margin:0 0 6px"></p>
@@ -478,6 +493,20 @@ const okAcc=id=>{const a=S.acc.get(id);return !!(a&&KINDS[a.kind])};
 const allAcc=()=>[...S.acc.values()].filter(a=>KINDS[a.kind]);
 const accsOf=k=>[...S.acc.values()].filter(a=>a.kind===k).sort((a,b)=>a.name.localeCompare(b.name));
 /* green row = money coming into a bank / T-Money / cash account */
+const MONEY=['bank','tmoney','expense'];
+/* expense head kept in the payment field as "→ Head" */
+const headOf=t=>{const m=String(t?.pay||'').match(/→\s*(.+)$/);return m?m[1].trim():''};
+const payOnly=p=>String(p||'').replace(/\s*→.*$/,'').trim();
+function findMirror(t){if(!t)return null;const m=S.tx.get(t.id+'h');if(m)return m;
+  const a=S.acc.get(t.acc);if(!a)return null;
+  return [...S.tx.values()].find(x=>x.id!==t.id&&x.acc!==t.acc&&S.acc.get(x.acc)?.kind==='spend'&&x.date===t.date&&Math.abs((+x.inA||0)-(+t.outA||0))<0.005&&x.desc===t.desc&&String(x.pay||'').endsWith(a.name))||null}
+async function syncMirror(old,o,a){
+  const prev=old?findMirror(old):(S.tx.get(o.id+'h')||null),head=headOf(o);
+  if(!head||!(o.outA>0)){if(prev)await del('txns',prev.id);return}
+  let h=accsOf('spend').find(x=>x.name.trim().toLowerCase()===head.toLowerCase());
+  if(!h){h={id:uid('a'),created:Date.now(),name:head,kind:'spend',open:0,note:''};await put('accounts',h)}
+  await put('txns',{id:prev?prev.id:o.id+'h',seq:o.seq,acc:h.id,date:o.date,type:'Expense',bill:o.bill,desc:o.desc,pay:KINDS[a.kind].label+' · '+a.name,inA:o.outA,outA:0,chqNo:'',chqStatus:'',src:'mirror'});
+}
 const rowKind=(kind,t)=>isVoid(t)?'ret':((kind==='creditor'||kind==='spend')?(t.outA>0?'pay':''):(t.inA>0?'pay':''));
 
 /* ---------- navigation ---------- */
@@ -582,7 +611,9 @@ function openEntry(t,preset){
   fillTypes(a,t?.type);
   $('eDate').value=t?.date||(today().startsWith(month)?today():month+'-01');
   $('eType').value=t?.type||preset?.type||KINDS[a.kind].types[0][0];
-  $('eBill').value=t?.bill||'';$('eDesc').value=t?.desc||'';$('ePay').value=t?.pay||'';
+  $('eBill').value=t?.bill||'';$('eDesc').value=t?.desc||'';$('ePay').value=payOnly(t?.pay);
+  $('eHeadW').hidden=!MONEY.includes(a.kind);$('headList').innerHTML=accsOf('spend').map(h=>`<option value="${esc(h.name)}">`).join('');
+  $('eHead').value=t?headOf(t)||'':'';
   $('eChq').value=t?.chqNo||'';$('eChqS').value=t?.chqNo?(t.chqStatus||'Issued'):'';
   $('eIn').value=t?.inA?String(t.inA):'';$('eOut').value=t?.outA?String(t.outA):'';
   $('eSave').textContent=t?'Update entry':'Save entry';$('eMsg').textContent='';
@@ -599,9 +630,11 @@ $('fEntry').onsubmit=async e=>{e.preventDefault();
   if(!inA&&!outA){$('eMsg').textContent='Enter an amount in '+KINDS[a.kind].inL+' or '+KINDS[a.kind].outL+'.';toast('Enter an amount.','err');return}
   const old=editId?S.tx.get(editId):null;
   const chq=$('eChq').value.trim();
-  const o={...(old||{id:uid('t'),seq:Date.now()}),acc:a.id,date:$('eDate').value,type:$('eType').value,bill:$('eBill').value.trim(),desc:$('eDesc').value.trim(),pay:$('ePay').value.trim(),inA,outA,chqNo:chq,chqStatus:chq?($('eChqS').value||'Issued'):''};
+  const head=MONEY.includes(a.kind)&&outA>0?$('eHead').value.trim():'';
+  const pay=$('ePay').value.trim();
+  const o={...(old||{id:uid('t'),seq:Date.now()}),acc:a.id,date:$('eDate').value,type:$('eType').value,bill:$('eBill').value.trim(),desc:$('eDesc').value.trim(),pay:head?(pay?pay+' ':'')+'→ '+head:pay,inA,outA,chqNo:chq,chqStatus:chq?($('eChqS').value||'Issued'):''};
   $('eSave').disabled=true;
-  try{await put('txns',o);flashId=o.id;setTimeout(()=>{flashId=null},1600);
+  try{await put('txns',o);await syncMirror(old,o,a);flashId=o.id;setTimeout(()=>{flashId=null},1600);
     if(o.date.slice(0,7)!==month&&$('aRange').value==='month')month=o.date.slice(0,7);
     closeEntry();render();toast((old?'Entry updated':'Entry saved')+' · '+a.name+' · '+o.type+' · '+money(inA||outA),'ok')}
   catch(err){$('eMsg').textContent='Could not save: '+(err.message||err);toast('Could not save the entry.','err')}
@@ -636,7 +669,7 @@ function confirmBox(msg){return new Promise(res=>{$('cfMsg').textContent=msg;$('
 $('aTable').onclick=e=>{const b=e.target.closest('.more[data-tx]');if(!b)return;e.stopPropagation();const t=S.tx.get(b.dataset.tx);if(!t)return;
   if($('menu').classList.contains('open')&&$('menu').dataset.for===t.id){closeMenu();return}$('menu').dataset.for=t.id;
   openMenu(b,[['Edit',()=>openEntry(t)],['Delete',async()=>{if(!await confirmBox('Delete this entry ('+t.type+', '+money(t.inA||t.outA)+')?'))return;
-    try{await del('txns',t.id);render();toast('Entry deleted · '+t.type+' · '+money(t.inA||t.outA),'del')}catch(err){toast('Could not delete: '+(err.message||err),'err')}},'del']])};
+    try{const m=findMirror(t);if(m)await del('txns',m.id);await del('txns',t.id);render();toast('Entry deleted · '+t.type+' · '+money(t.inA||t.outA),'del')}catch(err){toast('Could not delete: '+(err.message||err),'err')}},'del']])};
 async function deleteAcc(a){
   const n=txOf(a.id).length;
   if(!await confirmBox('Delete the account “'+a.name+'”'+(n?' and all its '+n+' entr'+(n===1?'y':'ies'):'')+'? This cannot be undone.'))return false;
@@ -1075,6 +1108,123 @@ async function downloadExcel(){
   catch(err){toast('Could not create the Excel file: '+(err.message||err),'err')}
 }
 
+
+/* ---------- export dialog ---------- */
+function openExport(){
+  const a=pageOf(route)==='pAcc'&&okAcc(sel)?S.acc.get(sel):null;
+  $('xPart').value=a?(a.kind==='spend'?'spend':['bank','tmoney','expense'].includes(a.kind)?a.kind:'all'):'expense';
+  $('xDay').value=today();$('xMon').value=month;$('xErr').textContent='';
+  xParts(a?a.id:null,true);$('ovExp').classList.add('on');
+}
+function xParts(pick,reset){
+  const part=$('xPart').value,money3=['bank','tmoney','expense'].includes(part);
+  $('xAccW').hidden=!money3;$('xFmtW').hidden=!money3;$('xPerW').hidden=part==='all';
+  if(money3){const list=accsOf(part),cur=pick||$('xAcc').value;
+    $('xAcc').innerHTML=list.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')+(list.length>1?`<option value="__all">All ${esc(KINDS[part].label)} accounts</option>`:'');
+    if(list.some(a=>a.id===cur))$('xAcc').value=cur;
+    if(reset){$('xFmt').value=part==='expense'?'daily':'table';$('xPer').value=part==='expense'?'day':'month'}}
+  else if(reset)$('xPer').value='month';
+  xHint();
+}
+function xHint(){
+  const part=$('xPart').value,per=$('xPer').value,fmt=$('xFmt').value;
+  $('xDayW').hidden=part==='all'||per!=='day';$('xMonW').hidden=part==='all'||per!=='month';
+  if($('xAcc').value==='__all'&&fmt==='daily')$('xFmt').value='table';
+  const h={expense:'Cash book',bank:'Bank book',tmoney:'T-Money'}[part];
+  $('xHint').textContent=part==='all'?'One workbook: index, funds position, cheque book and one sheet per ledger.'
+    :part==='spend'?'An expense summary by category for the period, then one sheet per expense ledger.'
+    :$('xFmt').value==='daily'?h+' in the daily format: one sheet per day with the opening, receipts on the left, expenses grouped under “BY … EXP.” headings on the right, other cash out, total and closing balance — the same layout the cash book import reads.'
+    :h+' as a table (date, type, bill, description, payment details, cheque, in, out, balance) that Import Excel can read back.';
+}
+$('xPart').onchange=()=>xParts(null,true);$('xAcc').onchange=xHint;$('xFmt').onchange=xHint;$('xPer').onchange=xHint;
+$('xCancel').onclick=()=>$('ovExp').classList.remove('on');
+const balBefore=(a,d)=>{let b=+a.open||0;for(const t of txOf(a.id))if(t.date<d)b+=tin(t)-tout(t);return b};
+const xRange=()=>{const p=$('xPer').value;if(p==='day'){const d=$('xDay').value||today();return [d,d,fd(d)]}if(p==='month'){const m=$('xMon').value||month;return [m+'-01',endOf(m),monthName(m)]}return ['0000-00-00','9999-12-31','all entries']};
+const OTHER_OUT=/^(Bank deposit|Received in bank|Transfer out|Withdrawal|Cash out|Transfer|Cheque deposit)$/i;
+function xlCashDay(wb,a,date){
+  const list=txOf(a.id).filter(t=>t.date===date&&!isVoid(t));
+  const opening=balBefore(a,date);
+  const left=list.filter(t=>t.inA>0);
+  const heads=new Map(),others=[];
+  for(const t of list.filter(t=>t.outA>0)){
+    const h=headOf(t);
+    if(!h&&OTHER_OUT.test(t.type)){others.push(t);continue}
+    const name=h||(t.type&&!/^(Expense|Spent|Payment)$/i.test(t.type)?t.type:'General');
+    if(!heads.has(name))heads.set(name,[]);heads.get(name).push(t);
+  }
+  const right=[];
+  for(const [h,ts] of heads){right.push({head:'BY '+h.toUpperCase()+' EXP.'});for(const t of ts)right.push({desc:t.desc||t.type,amt:t.outA,inv:t.bill||''});right.push({})}
+  const otherText=t=>{const d=String(t.desc||'').toUpperCase();if(/RECEIVED IN|DEPOSITED IN|CASH GIVEN|GIVEN TO|TRANSFER TO/.test(d))return t.desc;
+    return ({'Bank deposit':'CASH DEPOSITED IN BANK','Received in bank':'PAYMENT RECEIVED IN BANK','Cheque deposit':'CASH DEPOSITED IN BANK'}[t.type]||'CASH GIVEN TO')+(t.desc?' – '+t.desc:'')+(t.pay?' ('+payOnly(t.pay)+')':'')};
+  for(const t of others)right.push({desc:otherText(t),amt:t.outA,other:true});
+  const rec=left.reduce((s,t)=>s+t.inA,0),out=list.reduce((s,t)=>s+(+t.outA||0),0),closing=opening+rec-out;
+  const [y,m,dd]=date.split('-');
+  const ws=wb.addWorksheet(xlName(dd+'-'+m+'-'+y.slice(2)),{pageSetup:{orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  ws.columns=[{width:24},{width:34},{width:15},{width:70},{width:15},{width:15}];
+  const th={style:'thin',color:{argb:'FF9AA9BC'}},bd={top:th,left:th,bottom:th,right:th};
+  const font=(b,c)=>({name:'Aptos',size:10,bold:!!b,color:{argb:c||XL.ink}});
+  const set=(row,col,v,o={})=>{const c=ws.getCell(row,col);c.value=v;c.border=bd;c.font=font(o.b,o.c);c.alignment={vertical:'middle',wrapText:col===4||col===2,horizontal:o.al||(typeof v==='number'?'right':'left')};if(typeof v==='number')c.numFmt='#,##0';if(o.fill)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};return c};
+  const title=new Date(+y,+m-1,+dd).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+  ws.mergeCells(1,1,1,6);set(1,1,'CASHBOOK OF '+title+' — '+a.name.toUpperCase(),{b:1,al:'center',fill:'FFDDE6F7'});ws.getRow(1).height=24;
+  set(2,1,'OPENING',{b:1});set(2,2,null);set(2,3,opening,{b:1});set(2,4,'EXPENSES',{b:1,al:'center',fill:XL.head});set(2,5,'AMOUNT ',{b:1,al:'center',fill:XL.head});set(2,6,'INVOICES',{b:1,al:'center',fill:XL.head});
+  set(3,1,'RECEIPT NO',{b:1,fill:XL.head});set(3,2,'CLIENT',{b:1,fill:XL.head});set(3,3,'AMOUNT',{b:1,fill:XL.head,al:'right'});set(3,4,null);set(3,5,null);set(3,6,null);
+  const n=Math.max(left.length,right.length,1);
+  for(let i=0;i<n;i++){const row=4+i,l=left[i],rr=right[i]||{};
+    set(row,1,l?(l.bill||''):null);set(row,2,l?(l.desc||l.type):null);set(row,3,l?l.inA:null);
+    if(rr.head){set(row,4,rr.head,{b:1});set(row,5,null);set(row,6,null)}
+    else{set(row,4,rr.desc??null,rr.other?{b:1}:{});set(row,5,rr.amt??null,rr.other?{b:1}:{});set(row,6,rr.inv||null,{al:'center'})}}
+  let rw=4+n+1;
+  set(rw,4,'TOTAL EXPENSE AMOUNT',{b:1});set(rw,5,out,{b:1});rw++;
+  set(rw,4,'CLOSING BALANCE',{b:1,fill:XL.green});set(rw,5,closing,{b:1,fill:XL.green});rw+=2;
+  set(rw,1,'TOTAL',{b:1,fill:XL.head});set(rw,2,null,{fill:XL.head});set(rw,3,opening+rec,{b:1,fill:XL.head});set(rw,4,null,{fill:XL.head});set(rw,5,out+closing,{b:1,fill:XL.head});set(rw,6,null,{fill:XL.head});
+  ws.views=[{state:'frozen',ySplit:3}];
+  return {opening,rec,out,closing};
+}
+function xlLedger(wb,a,from,to,sheet){
+  const K=KINDS[a.kind];let run=balBefore(a,from);
+  const rows=[{kind:'head',v:[from>'0000-00-00'?xlDate(from):null,from>'0000-00-00'?'Brought forward':'Opening balance','','','','','',null,null,run]}];
+  for(const t of txOf(a.id)){if(t.date<from||t.date>to)continue;run+=tin(t)-tout(t);const rk=rowKind(a.kind,t);
+    rows.push({kind:rk==='ret'?'yel':rk==='pay'?'pay':'white',v:[xlDate(t.date),t.type,t.bill||'',t.desc||'',t.pay||'',t.chqNo||'',t.chqNo?(t.chqStatus||'Issued'):'',t.inA||null,t.outA||null,run]})}
+  xlTable(wb,xlName(sheet||a.name),[['Date',12,'dd-mm-yyyy','center'],['Type',18,null,'center'],['Bill / Ref',16,null,'center'],['Description',34,null,'left'],['Payment details',24,null,'left'],['Cheque no.',12,null,'center'],['Cheque status',13,null,'center'],[K.inL,16,NF,'right'],[K.outL,16,NF,'right'],['Balance',17,BF,'right']],rows,2,10);
+  return rows.length-1;
+}
+$('xGo').onclick=async()=>{
+  if(!window.ExcelJS){$('xErr').textContent='The Excel library could not load. Check your internet connection.';return}
+  const part=$('xPart').value;$('xErr').textContent='';
+  if(part==='all'){$('ovExp').classList.remove('on');return downloadExcel()}
+  const [from,to,label]=xRange();xlNames.clear();
+  const wb=new ExcelJS.Workbook();wb.creator='Accounts Book';wb.created=new Date();
+  let fname,count=0;
+  if(part==='spend'){
+    const heads=accsOf('spend');if(!heads.length){$('xErr').textContent='There are no expense ledgers yet.';return}
+    const sum=heads.map(h=>{const ts=txOf(h.id).filter(t=>t.date>=from&&t.date<=to);return {h,n:ts.length,v:ts.reduce((s,t)=>s+tin(t)-tout(t),0)}}).filter(x=>x.n).sort((a,b)=>b.v-a.v);
+    if(!sum.length){$('xErr').textContent='No expenses in '+label+'.';return}
+    const tot=sum.reduce((s,x)=>s+x.v,0);
+    xlNames.add('expense summary');
+    xlTable(wb,'Expense summary',[['Expense head ('+label+')',40,null,'left'],['Entries',10,'0','center'],['Amount',20,NF,'right'],['Share',10,'0.0%','center']],sum.map(x=>({kind:'white',v:[x.h.name,x.n,x.v,tot?x.v/tot:0]})).concat([{kind:'pay',v:['Total',sum.reduce((s,x)=>s+x.n,0),tot,1]}]),null,3);
+    for(const x of sum)count+=xlLedger(wb,x.h,from,to);
+    fname='Expenses '+label;
+  }else{
+    const ids=$('xAcc').value==='__all'?accsOf(part).map(a=>a.id):[$('xAcc').value];
+    if(!ids[0]){$('xErr').textContent='There is no '+KINDS[part].label+' account yet.';return}
+    if($('xFmt').value==='daily'){
+      const a=S.acc.get(ids[0]);
+      let dates=[...new Set(txOf(a.id).filter(t=>t.date>=from&&t.date<=to).map(t=>t.date))].sort();
+      if($('xPer').value==='day')dates=[from];
+      if(!dates.length){$('xErr').textContent='No entries in '+label+' for '+a.name+'.';return}
+      for(const d of dates){xlCashDay(wb,a,d);count++}
+      fname=a.name+' - '+(part==='expense'?'cash book':KINDS[part].label.toLowerCase())+' '+label;
+    }else{
+      for(const id of ids)count+=xlLedger(wb,S.acc.get(id),from,to);
+      fname=(ids.length>1?'All '+KINDS[part].label:S.acc.get(ids[0]).name)+' - '+KINDS[part].label.toLowerCase()+' '+label;
+    }
+  }
+  try{const buf=await wb.xlsx.writeBuffer();
+    await saveBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname.replace(/[\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.xlsx');
+    $('ovExp').classList.remove('on');toast('Excel file downloaded · '+fname,'ok')}
+  catch(err){$('xErr').textContent='Could not create the Excel file: '+(err.message||err)}
+};
+
 /* ---------- sample data ---------- */
 async function sample(){
   const m=month,d=n=>m+'-'+pad(n);
@@ -1093,7 +1243,7 @@ async function sample(){
 for(const b of document.querySelectorAll('.tab'))b.onclick=()=>{sideClose();go(b.dataset.r)};
 $('brand').onclick=()=>go('');
 $('month').onchange=()=>{if($('month').value){month=$('month').value;render()}};
-$('bExcel').onclick=downloadExcel;$('bImport').onclick=openImport;
+$('bExcel').onclick=openExport;$('bImport').onclick=openImport;
 $('dashBody').onclick=e=>{const c=e.target.closest('.acard[data-id]');if(c){sel=c.dataset.id;go('a-'+c.dataset.id);return}
   const b=e.target.closest('button[data-act]');if(!b)return;
   if(b.dataset.act==='import')openImport();if(b.dataset.act==='accounts')go('accounts');if(b.dataset.act==='sample'){b.disabled=true;sample()}};
