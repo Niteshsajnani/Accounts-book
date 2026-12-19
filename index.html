@@ -123,6 +123,8 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 #side hr{border:0;border-top:1px solid rgba(255,255,255,.2);margin:4px 0 12px}
 .content{min-width:0}
 #sideBtn{display:none}
+.backtop{font-weight:700;color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--sel)}
+.backtop:hover{background:var(--acc)!important;color:var(--on)!important}
 #scrim{display:none}
 @media(max-width:900px){
 .shell{grid-template-columns:minmax(0,1fr)}
@@ -240,6 +242,7 @@ main{padding:12px}
 </style></head><body>
 <header>
   <button id="sideBtn" aria-label="Show ledgers">☰ Ledgers</button>
+  <button id="bBackTop" class="backtop" hidden aria-label="Go back to the previous screen">← Back</button>
   <h1 id="brand" title="Dashboard">Accounts Book</h1>
   <span class="sp hdr-sp"></span>
   <div class="tools">
@@ -683,6 +686,13 @@ const rowKind=(kind,t)=>isVoid(t)?'ret':((kind==='creditor'||kind==='spend')?(t.
 
 /* ---------- navigation ---------- */
 let sel=null,entryOpen=false,editId=null,flashId=null,lastSel=null;
+/* Back: close an open form first, otherwise return to the previous screen (or the dashboard) */
+function goBack(){
+  const ov=document.querySelector('.ov.on');if(ov){ov.classList.remove('on');return}
+  if(entryOpen){closeEntry();render();return}
+  const d=(history.state&&history.state.d)||0;
+  if(d>0)history.back();else go('');
+}
 function go(r){
   try{
     const d=(history.state&&history.state.d)||0;
@@ -698,6 +708,7 @@ const pageOf=r=>r.startsWith('c-')?'pCat':r.startsWith('a-')||r==='accounts'?'pA
 
 function render(){
   $('month').value=month;
+  $('bBackTop').hidden=!route&&!entryOpen;
   const p=pageOf(route);
   for(const id of ['pDash','pAcc','pFunds','pChq','pCat'])$(id).hidden=id!==p;
   $('tDash').classList.toggle('on',p==='pDash');$('tFunds').classList.toggle('on',p==='pFunds');$('tChq').classList.toggle('on',p==='pChq');
@@ -894,6 +905,7 @@ async function deleteAcc(a){
   if(!await confirmBox('Delete the account “'+a.name+'”'+(n?' and all its '+n+' entr'+(n===1?'y':'ies'):'')+'? This cannot be undone.'))return false;
   try{await delAccount(a.id);sel=null;lastSel=null;render();toast('Account deleted · '+a.name,'del');return true}catch(err){toast('Could not delete: '+(err.message||err),'err');return false}
 }
+$('bBackTop').onclick=goBack;
 $('bTool').onclick=()=>{const a=S.acc.get(sel);if(a)runTool(a.kind,[a.id])};
 $('bDayCB').onclick=()=>openExport('day');$('bMonCB').onclick=()=>openExport('month');
 $('bEditAcc').onclick=()=>{const a=S.acc.get(sel);if(a)openAcc(a)};
