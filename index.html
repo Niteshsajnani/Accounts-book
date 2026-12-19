@@ -241,6 +241,8 @@ main{padding:12px}
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <div><div class="acc-kind" id="aKind"></div><span class="acc-title" id="aName"></span></div>
             <button class="pri" id="bEntry">＋ Add Entry</button>
+            <button id="bDayCB" title="Download one day of this cash book in the daily format">⬇ Day cash book</button>
+            <button id="bMonCB" title="Download the complete month of this cash book in the daily format">⬇ Month cash book</button>
             <button id="bEditAcc">Edit account</button>
             <button class="del" id="bDelAcc">Delete account</button>
           </div>
@@ -331,10 +333,11 @@ main{padding:12px}
     <div><label for="xPart">What to export</label><select id="xPart"><option value="expense">Cash book</option><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="spend">Expenses (category wise)</option><option value="all">Everything (all ledgers)</option></select></div>
     <div id="xAccW"><label for="xAcc">Account</label><select id="xAcc"></select></div>
     <div id="xFmtW"><label for="xFmt">Format</label><select id="xFmt"><option value="daily">Daily cash book (one sheet per day)</option><option value="table">Ledger table (one row per entry)</option></select></div>
-    <div id="xPerW"><label for="xPer">Period</label><select id="xPer"><option value="day">One day</option><option value="month">Whole month</option><option value="all">All entries</option></select></div>
+    <div id="xPerW"><label for="xPer">Period</label><select id="xPer"><option value="day">Single day</option><option value="month">Complete month</option><option value="all">All entries</option></select></div>
     <div id="xDayW"><label for="xDay">Day</label><input type="date" id="xDay"></div>
     <div id="xMonW"><label for="xMon">Month</label><input type="month" id="xMon"></div>
   </div>
+  <label id="xEmptyW" style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);margin-top:12px;font-weight:500"><input type="checkbox" id="xEmpty" checked style="width:auto;min-height:0"> Include days with no entries (Monday to Saturday), like a full cash book</label>
   <p class="hint" id="xHint"></p><p class="msg" id="xErr"></p>
   <div class="btns"><button type="button" id="xCancel">Cancel</button><span class="sp"></span><button type="button" class="pri" id="xGo">Download</button></div>
 </div></div>
@@ -578,7 +581,9 @@ function renderAccount(){
   if(lastSel!==sel){lastSel=sel;$('aSearch').value='';closeEntry(true);
     const st0=month+'-01',en0=endOf(month),tx0=txOf(sel);
     $('aRange').value='all';}
-  $('aKind').textContent=K.label+(a.note?' · '+a.note:'');$('aName').textContent=a.name;
+  $('aKind').textContent=K.label+(a.note?' · '+a.note:'');
+  $('bDayCB').hidden=$('bMonCB').hidden=!MONEY.includes(a.kind);
+  $('bDayCB').textContent=a.kind==='expense'?'⬇ Day cash book':'⬇ Day sheet';$('bMonCB').textContent=a.kind==='expense'?'⬇ Month cash book':'⬇ Month sheets';$('aName').textContent=a.name;
   $('eInL').textContent=K.inL;$('eOutL').textContent=K.outL;
   const s=stats(a,month),all=$('aRange').value==='all',fin=all?s.all:s.close;
   $('aBalL').textContent=K.bal;$('aBal').textContent=money(fin);$('aBal').className=balCls(a.kind,fin)||'';
@@ -675,6 +680,7 @@ async function deleteAcc(a){
   if(!await confirmBox('Delete the account “'+a.name+'”'+(n?' and all its '+n+' entr'+(n===1?'y':'ies'):'')+'? This cannot be undone.'))return false;
   try{await delAccount(a.id);sel=null;lastSel=null;render();toast('Account deleted · '+a.name,'del');return true}catch(err){toast('Could not delete: '+(err.message||err),'err');return false}
 }
+$('bDayCB').onclick=()=>openExport('day');$('bMonCB').onclick=()=>openExport('month');
 $('bEditAcc').onclick=()=>{const a=S.acc.get(sel);if(a)openAcc(a)};
 $('bDelAcc').onclick=()=>{const a=S.acc.get(sel);if(a)deleteAcc(a)};
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-new]');if(b)openAcc(null,b.dataset.new||undefined)});
@@ -1110,11 +1116,14 @@ async function downloadExcel(){
 
 
 /* ---------- export dialog ---------- */
-function openExport(){
+function openExport(preset){
   const a=pageOf(route)==='pAcc'&&okAcc(sel)?S.acc.get(sel):null;
   $('xPart').value=a?(a.kind==='spend'?'spend':['bank','tmoney','expense'].includes(a.kind)?a.kind:'all'):'expense';
-  $('xDay').value=today();$('xMon').value=month;$('xErr').textContent='';
-  xParts(a?a.id:null,true);$('ovExp').classList.add('on');
+  const lastDay=a?(txOf(a.id).filter(t=>t.date<=today()).pop()||{}).date:null;
+  $('xDay').value=today().startsWith(month)?today():(lastDay&&lastDay.startsWith(month)?lastDay:month+'-01');$('xMon').value=month;$('xErr').textContent='';
+  xParts(a?a.id:null,true);
+  if(preset){$('xFmt').value='daily';$('xPer').value=preset;xHint()}
+  $('ovExp').classList.add('on');
 }
 function xParts(pick,reset){
   const part=$('xPart').value,money3=['bank','tmoney','expense'].includes(part);
@@ -1129,6 +1138,7 @@ function xParts(pick,reset){
 function xHint(){
   const part=$('xPart').value,per=$('xPer').value,fmt=$('xFmt').value;
   $('xDayW').hidden=part==='all'||per!=='day';$('xMonW').hidden=part==='all'||per!=='month';
+  $('xEmptyW').hidden=!(['bank','tmoney','expense'].includes(part)&&fmt==='daily'&&per==='month');
   if($('xAcc').value==='__all'&&fmt==='daily')$('xFmt').value='table';
   const h={expense:'Cash book',bank:'Bank book',tmoney:'T-Money'}[part];
   $('xHint').textContent=part==='all'?'One workbook: index, funds position, cheque book and one sheet per ledger.'
@@ -1211,9 +1221,15 @@ $('xGo').onclick=async()=>{
       const a=S.acc.get(ids[0]);
       let dates=[...new Set(txOf(a.id).filter(t=>t.date>=from&&t.date<=to).map(t=>t.date))].sort();
       if($('xPer').value==='day')dates=[from];
+      else if($('xPer').value==='month'&&$('xEmpty').checked){
+        /* every working day of the month (no Sundays), up to today, plus any day that has entries */
+        const set=new Set(dates);const [y,mo]=from.split('-').map(Number),last=+to.slice(8);
+        for(let d=1;d<=last;d++){const ds=from.slice(0,8)+pad(d);if(ds>today())break;if(new Date(y,mo-1,d).getDay()!==0)set.add(ds)}
+        dates=[...set].sort();
+      }
       if(!dates.length){$('xErr').textContent='No entries in '+label+' for '+a.name+'.';return}
       for(const d of dates){xlCashDay(wb,a,d);count++}
-      fname=a.name+' - '+(part==='expense'?'cash book':KINDS[part].label.toLowerCase())+' '+label;
+      fname=a.name+' - '+(part==='expense'?'cash book':KINDS[part].label.toLowerCase())+' '+($('xPer').value==='day'?fd(from):label);
     }else{
       for(const id of ids)count+=xlLedger(wb,S.acc.get(id),from,to);
       fname=(ids.length>1?'All '+KINDS[part].label:S.acc.get(ids[0]).name)+' - '+KINDS[part].label.toLowerCase()+' '+label;
