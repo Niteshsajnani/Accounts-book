@@ -51,6 +51,33 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* dashboard */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:14px}
+.tile{position:relative;display:block;width:100%;text-align:left;padding:16px 16px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));background:linear-gradient(140deg,color-mix(in srgb,var(--c) 16%,var(--card)),var(--card) 72%);color:var(--ink);font-weight:400;box-shadow:0 1px 2px rgba(16,24,40,.05);overflow:hidden;min-height:0}
+.tile::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.tile:hover{transform:translateY(-2px);box-shadow:0 12px 26px -14px color-mix(in srgb,var(--c) 70%,transparent);border-color:var(--c)}
+.tile .ic{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--c);color:#fff;font-weight:800;font-size:13px;letter-spacing:.02em}
+.tile .no{position:absolute;right:14px;top:14px;font-size:12px;font-weight:700;color:color-mix(in srgb,var(--c) 70%,var(--mut))}
+.tile .tl{display:block;margin-top:10px;font-weight:700;font-size:15px}
+.tile b{display:block;font-size:23px;font-weight:800;letter-spacing:-.02em;margin-top:2px;color:color-mix(in srgb,var(--c) 78%,var(--ink))}
+.tile small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.cathead{border-radius:16px;padding:18px 20px;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 62%,#000));display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px;box-shadow:0 14px 30px -18px var(--c)}
+.cathead h2{margin:2px 0 0;font-size:23px;letter-spacing:-.02em}
+.cathead .sub{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:rgba(255,255,255,.88)}
+.cathead .tot{text-align:right}.cathead .tot b{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.cathead .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cathead button{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)}
+.cathead button:hover{background:rgba(255,255,255,.26);border-color:#fff}
+.cathead button.pri{background:#fff;color:var(--c);border-color:#fff}
+.catnote{color:var(--mut);font-size:13.5px;margin:-4px 2px 14px}
+.subh{margin:18px 2px 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--mut)}
+#sr{border-top:4px solid var(--c,var(--acc))}
+.cbooks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin:14px 0 4px}
+.cbook{position:relative;text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);border-left:4px solid #0891b2;background:var(--card);color:var(--ink);font-weight:400}
+.cbook.on{border-color:#0891b2;background:color-mix(in srgb,#0891b2 10%,var(--card))}
+.cbook b{display:block;font-size:14.5px}.cbook small{display:block;color:var(--mut);font-size:12.5px}
+.cbook .bar{margin-top:8px}.cbook .bar i{background:#0891b2}
+.cbook .x{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0;min-height:0;border:0;background:transparent;color:var(--mut)}
+#cfMsg{white-space:pre-line}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:18px}
 .stat{padding:14px 16px}
 .stat span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--mut)}
@@ -64,7 +91,7 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 .acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
 .acard{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);border-left:4px solid var(--acc);background:var(--card);color:var(--ink);font-weight:400;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .acard:hover{background:var(--row);transform:translateY(-1px)}
-.acards .acard{border-left:4px solid var(--acc)}.acards .acard.k-tmoney{border-left-color:#e8590c}.acards .acard.k-creditor{border-left-color:#c8372d}.acards .acard.k-expense{border-left-color:#7c4dff}.acards .acard.k-deposit{border-left-color:#0d9488}.acards .acard.k-invest{border-left-color:#b7791f}.acards .acard.k-spend{border-left-color:#c8372d}
+.acards .acard{border-left:4px solid var(--c,var(--acc))}
 .acard .nm{display:block;font-weight:700;font-size:15px}
 .acard .lb{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .acard .amt{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:6px 0 4px}
@@ -75,13 +102,25 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 
 /* accounts page: list + ledger like the supplier ledger */
 .shell{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start;min-height:calc(100vh - 66px)}
-#side{position:sticky;top:66px;height:calc(100vh - 66px);overflow:auto;background:var(--card);border-right:1px solid var(--line);padding:14px 14px 30px}
+#side{position:sticky;top:66px;height:calc(100vh - 66px);overflow:auto;background:linear-gradient(180deg,#1e3a8a,#1d4ed8 140%);color:#e0e7ff;border-right:0;padding:14px 14px 30px}
+#side .lsearch{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#fff}
+#side .lsearch::placeholder{color:#c7d2fe}
+#side #bNewAcc{background:#fff;color:#1e3a8a;border-color:#fff}
+#side .gh{color:#c7d2fe}
+#side .gh .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+#side .gh .ex{color:#86efac}#side .gh .owe{color:#fca5a5}
+#side .item{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff}
+#side .item:hover{background:rgba(255,255,255,.17)}
+#side .item.on{background:#fff;color:#1e3a8a;border-color:#fff;box-shadow:inset 4px 0 0 var(--c)}
+#side .item b.ex{color:#86efac}#side .item b.owe{color:#fca5a5}
+#side .item.on b.ex{color:var(--payInk)}#side .item.on b.owe{color:var(--warn)}
+#side .empty-state{color:#c7d2fe}#side .empty-state b{color:#fff}
 #side .navs{display:grid;gap:6px;margin-bottom:14px}
-#side .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:9px 12px;font-weight:600;color:var(--mut)}
-#side .nav:hover{background:var(--row);border-color:var(--line)}
-#side .nav.on{background:var(--sel);color:var(--acc);border-color:color-mix(in srgb,var(--acc) 35%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+#side .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:9px 12px;font-weight:600;color:#c7d2fe!important;color:var(--mut)}
+#side .nav:hover{background:rgba(255,255,255,.1);border-color:transparent}
+#side .nav.on{background:#fff;color:#1e3a8a!important;border-color:#fff;box-shadow:none}
 #side .nav i{font-style:normal;width:18px;text-align:center}
-#side hr{border:0;border-top:1px solid var(--line);margin:4px 0 12px}
+#side hr{border:0;border-top:1px solid rgba(255,255,255,.2);margin:4px 0 12px}
 .content{min-width:0}
 #sideBtn{display:none}
 #scrim{display:none}
@@ -184,6 +223,7 @@ legend{font-size:12px;font-weight:700;padding:0 6px;text-transform:uppercase;let
 :root[data-theme="dark"] .st-Issued{background:#3a3318;color:#f2d36b}:root[data-theme="dark"] .st-Cleared{background:#1a3d2c;color:#4ade80}:root[data-theme="dark"] .st-Bounced{background:#4a1d1d;color:#f87171}:root[data-theme="dark"] .st-Cancelled{background:#263247;color:#9fb0c6}
 
 @media(max-width:700px){
+.tiles{grid-template-columns:1fr 1fr;gap:10px}.tile{padding:12px}.tile b{font-size:17px}.tile .ic{width:34px;height:34px;font-size:12px}.tile .tl{font-size:13.5px}.cathead .tot{text-align:left}
 header{padding:10px 14px}
 .hdr-sp{display:none}
 .tools{width:100%;display:flex;flex-wrap:wrap;gap:6px}.tools input{flex:1 1 100%}.tools button{flex:1 1 auto}.tools .themebtn{flex:0 0 42px;height:42px}
@@ -227,8 +267,15 @@ main{padding:12px}
 <!-- DASHBOARD -->
 <main id="pDash">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><p id="status" style="margin:0">Connecting…</p><button class="pri" data-new="">＋ New account</button></div>
-  <div class="stats" id="stats"></div>
+  <div class="stats" id="stats" hidden></div>
   <div id="dashBody"></div>
+</main>
+
+<!-- CATEGORY PAGE -->
+<main id="pCat" hidden>
+  <div id="catHead" class="cathead"></div>
+  <p class="catnote" id="catNote"></p>
+  <div id="catBody"></div>
 </main>
 
 <!-- ACCOUNTS -->
@@ -243,6 +290,7 @@ main{padding:12px}
             <button class="pri" id="bEntry">＋ Add Entry</button>
             <button id="bDayCB" title="Download one day of this cash book in the daily format">⬇ Day cash book</button>
             <button id="bMonCB" title="Download the complete month of this cash book in the daily format">⬇ Month cash book</button>
+            <button id="bTool" hidden></button>
             <button id="bEditAcc">Edit account</button>
             <button class="del" id="bDelAcc">Delete account</button>
           </div>
@@ -256,7 +304,7 @@ main{padding:12px}
             <div><label for="eBill">Bill / reference</label><input id="eBill" autocomplete="off"></div>
             <div class="wide"><label for="eDesc">Description</label><input id="eDesc" placeholder="What it was for" autocomplete="off"></div>
             <div class="wide"><label for="ePay">Payment details</label><input id="ePay" placeholder="Cash, T-Money ref, transfer ref…" autocomplete="off"></div>
-            <div id="eHeadW"><label for="eHead">Expense head</label><input id="eHead" list="headList" placeholder="e.g. Fuel, Transport" autocomplete="off"><datalist id="headList"></datalist></div>
+            <div id="eHeadW" class="wide"><label for="eHead">Post to (expense, deposit, asset, loan, staff advance)</label><input id="eHead" list="headList" placeholder="e.g. Fuel, Local staff advances" autocomplete="off"><datalist id="headList"></datalist></div>
             <div><label for="eChq">Cheque no.</label><input id="eChq" placeholder="If paid by cheque" autocomplete="off"></div>
             <div><label for="eChqS">Cheque status</label><select id="eChqS"><option value="">Issued (default)</option><option>Issued</option><option>Cleared</option><option>Bounced</option><option>Cancelled</option></select></div>
             <div><label for="eIn" id="eInL">In</label><input id="eIn" inputmode="decimal" placeholder="0.00"></div>
@@ -299,7 +347,10 @@ main{padding:12px}
       <div class="big"><span class="mut">Issued, not yet cleared</span><div id="cPend" class="owe"></div><span class="mut" id="cPendN"></span></div>
     </div>
     <div class="minis" id="cMinis"></div>
+    <div class="grph"><h3>Cheque books</h3><button id="bAddBook" style="padding:6px 12px;min-height:0">＋ Add cheque book</button></div>
+    <div class="cbooks" id="cBooks"></div>
     <div class="ledbar">
+      <select id="cBook" aria-label="Cheque book"></select>
       <select id="cStatus" aria-label="Status"><option value="">All cheques</option><option>Issued</option><option>Cleared</option><option>Bounced</option><option>Cancelled</option></select>
       <select id="cAcc" aria-label="Account"></select>
       <input id="cSearch" type="search" placeholder="Cheque no, payee, bill no…">
@@ -318,13 +369,39 @@ main{padding:12px}
   <h3 id="accTitle">Edit account</h3>
   <div class="grid">
     <div><label for="accName">Account name</label><input id="accName" required></div>
-    <div><label for="accKind">Account type</label><select id="accKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option><option value="deposit">Deposit (fixed / term)</option><option value="invest">Investment</option><option value="spend">Expense category</option></select></div>
+    <div><label for="accKind">Account type</label><select id="accKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option><option value="deposit">Deposit (fixed / term)</option><option value="invest">Investment</option><option value="spend">Expense category</option><option value="asset">Fixed asset</option><option value="loan">Loan</option><option value="advance">Staff advance</option></select></div>
     <div><label for="accOpen">Opening balance</label><input id="accOpen" inputmode="decimal" placeholder="0.00"></div>
     <div><label for="accNote">Notes</label><input id="accNote" placeholder="Account no., contact…"></div>
   </div>
   <p class="hint" id="accHint"></p>
+  <fieldset id="accPar" hidden><legend id="accParL">Details</legend>
+    <div class="grid">
+      <div data-k="asset"><label for="pDate">Purchase date</label><input type="date" id="pDate"></div>
+      <div data-k="asset"><label for="pLife">Useful life (months)</label><input id="pLife" inputmode="numeric" placeholder="e.g. 60"></div>
+      <div data-k="asset"><label for="pRate">or depreciation % per year</label><input id="pRate" inputmode="decimal" placeholder="e.g. 20"></div>
+      <div data-k="asset"><label for="pRes">Residual value</label><input id="pRes" inputmode="decimal" placeholder="0"></div>
+      <div data-k="loan"><label for="lRate">Interest % per year</label><input id="lRate" inputmode="decimal" placeholder="e.g. 9"></div>
+      <div data-k="loan"><label for="lEmi">Monthly installment</label><input id="lEmi" inputmode="decimal" placeholder="empty = work it out"></div>
+      <div data-k="loan"><label for="lTen">Tenure (months)</label><input id="lTen" inputmode="numeric" placeholder="e.g. 36"></div>
+      <div data-k="loan"><label for="lStart">First installment month</label><input type="month" id="lStart"></div>
+      <div data-k="loan"><label for="lFrom">Paid from (cash book / bank)</label><select id="lFrom"></select></div>
+      <div data-k="advance"><label for="vHead">Clear to expense head</label><input id="vHead" placeholder="Local Staff Salary"></div>
+    </div>
+  </fieldset>
   <p class="msg" id="accErr"></p>
   <div class="btns"><button type="button" class="del" id="accDel">Delete account</button><span class="sp"></span><button type="button" id="accCancel">Cancel</button><button class="pri" id="accSave">Save</button></div>
+</form></div>
+
+<div class="ov" id="ovBook"><form class="box" id="fBook">
+  <h3>Add a cheque book</h3>
+  <div class="grid">
+    <div><label for="bkAcc">Bank / T-Money account</label><select id="bkAcc"></select></div>
+    <div><label for="bkFrom">First cheque no.</label><input id="bkFrom" inputmode="numeric" required placeholder="004501"></div>
+    <div><label for="bkTo">Last cheque no.</label><input id="bkTo" inputmode="numeric" required placeholder="004550"></div>
+    <div><label for="bkName">Name (optional)</label><input id="bkName" placeholder="Book 1"></div>
+  </div>
+  <p class="msg" id="bkErr"></p>
+  <div class="btns"><button type="button" id="bkCancel">Cancel</button><span class="sp"></span><button class="pri">Add cheque book</button></div>
 </form></div>
 
 <div class="ov" id="ovExp"><div class="box">
@@ -344,7 +421,7 @@ main{padding:12px}
 
 <div class="ov" id="ovConfirm"><div class="box" style="width:min(420px,96%)">
   <h3>Confirm</h3><p id="cfMsg" style="margin:0 0 6px"></p>
-  <div class="btns"><button id="cfNo">Cancel</button><button class="pri" id="cfYes" style="background:var(--warn);border-color:var(--warn)">Delete</button></div>
+  <div class="btns"><button id="cfNo">Cancel</button><button class="pri" id="cfYes">Delete</button></div>
 </div></div>
 
 <div class="ov" id="ovImp"><div class="box wide">
@@ -381,7 +458,7 @@ main{padding:12px}
         <div><label for="impMode">Target</label><select id="impMode"><option value="existing">An existing account</option><option value="new">A new account</option><option value="column">Account named in a column</option></select></div>
         <div id="impAccL"><label for="impAcc">Account</label><select id="impAcc"></select></div>
         <div id="impNewL"><label for="impNew">New account name</label><input id="impNew"></div>
-        <div id="impKindL"><label for="impKind">Type for new accounts</label><select id="impKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option><option value="deposit">Deposit (fixed / term)</option><option value="invest">Investment</option><option value="spend">Expense category</option></select></div>
+        <div id="impKindL"><label for="impKind">Type for new accounts</label><select id="impKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option><option value="deposit">Deposit (fixed / term)</option><option value="invest">Investment</option><option value="spend">Expense category</option><option value="asset">Fixed asset</option><option value="loan">Loan</option><option value="advance">Staff advance</option></select></div>
       </div>
     </fieldset>
     <fieldset><legend>Match your columns</legend>
@@ -423,16 +500,39 @@ const KINDS={
 KINDS.deposit={label:'Deposits',inL:'Deposited',outL:'Withdrawn',bal:'Deposit balance',types:[['Deposit placed','in'],['Top-up','in'],['Interest credited','in'],['Withdrawal','out'],['Matured / closed','out'],['Penalty / fees','out'],['Opening balance','in']]};
 KINDS.invest={label:'Investments',inL:'Invested',outL:'Withdrawn / sold',bal:'Investment value',types:[['Investment','in'],['Additional investment','in'],['Dividend / interest reinvested','in'],['Value increase','in'],['Sale / withdrawal','out'],['Value decrease','out'],['Fees','out'],['Opening balance','in']]};
 KINDS.spend={label:'Expenses',inL:'Expense',outL:'Refund / reversal',bal:'Total spent',types:[['Expense','in'],['Bill','in'],['Salary','in'],['Rent','in'],['Fuel','in'],['Purchase','in'],['Refund','out'],['Reversal','out'],['Opening balance','in']]};
-const ORDER=['bank','tmoney','expense','deposit','invest','spend'];
+KINDS.asset={label:'Fixed assets',inL:'Purchase / addition',outL:'Depreciation / disposal',bal:'Book value',types:[['Purchase','in'],['Addition','in'],['Revaluation','in'],['Depreciation','out'],['Disposal / sale','out'],['Opening balance','in']]};
+KINDS.loan={label:'Loans',inL:'Loan received',outL:'Repaid',bal:'Loan outstanding',types:[['Loan received','in'],['Interest added','in'],['Repayment','out'],['Principal repayment','out'],['Opening balance','in']]};
+KINDS.advance={label:'Staff advances',inL:'Advance given',outL:'Recovered / cleared',bal:'Advance outstanding',types:[['Advance given','in'],['Salary advance','in'],['Recovered','out'],['Cleared to salary','out'],['Opening balance','in']]};
+for(const k of ['bank','tmoney','expense'])KINDS[k].types.splice(-1,0,['Staff advance','out'],['Loan repayment','out'],['Loan received','in'],['Deposit / investment','out'],['Asset purchase','out']);
+const ORDER=['bank','tmoney','expense','deposit','invest','asset','loan','advance','spend'];
+const POST=['spend','deposit','invest','asset','loan','advance'];
+/* the ten dashboard categories, each with its own colour */
+const CATS=[
+ {id:'bank',ic:'BK',label:'Bank book',kinds:['bank'],c:'#2563eb'},
+ {id:'tmoney',ic:'TM',label:'T-Money',kinds:['tmoney'],c:'#d97706'},
+ {id:'cash',ic:'CB',label:'Cash book',kinds:['expense'],c:'#16a34a'},
+ {id:'cheque',ic:'CQ',label:'Cheque book',kinds:[],c:'#0891b2'},
+ {id:'funds',ic:'FP',label:'Funds position',kinds:[],c:'#4f46e5'},
+ {id:'spend',ic:'EX',label:'Expenses',kinds:['spend'],c:'#dc2626'},
+ {id:'dep',ic:'DI',label:'Deposits & investments',kinds:['deposit','invest'],c:'#0d9488'},
+ {id:'asset',ic:'FA',label:'Fixed assets',kinds:['asset'],c:'#7c3aed'},
+ {id:'loan',ic:'LN',label:'Loans & interest',kinds:['loan'],c:'#be123c'},
+ {id:'adv',ic:'SA',label:'Staff advances & salary',kinds:['advance'],c:'#ea580c'}];
+const catOfKind=k=>CATS.find(c=>c.kinds.includes(k))||CATS[0];
+const kColor=k=>catOfKind(k).c;
+/* extra settings (depreciation, loan terms…) are kept as JSON in the notes field */
+const meta=a=>{const n=String(a?.note||'');if(n.startsWith('{'))try{const o=JSON.parse(n);return o&&typeof o==='object'?o:{t:n}}catch(e){}return {t:n}};
+const noteText=a=>meta(a).t||'';
 const HOLD=['deposit','invest'];
 /* what a ledger shows in lists: balance for money accounts, this month's spending for expense heads */
 const shown=(a,s)=>a.kind==='spend'?s.ins-s.outs:s.close;
+const r2=v=>Math.round((+v||0)*100)/100;
 const FUNDS=['bank','tmoney','expense'];
 const isVoid=t=>/^(Cancelled|Bounced)$/.test(t.chqStatus||'');
 const tin=t=>isVoid(t)?0:(+t.inA||0), tout=t=>isVoid(t)?0:(+t.outA||0);
 const normSt=v=>{v=String(v||'');return /bounc|return|dishon/i.test(v)?'Bounced':/cancel|void/i.test(v)?'Cancelled':/clear|paid|honou?r|pass/i.test(v)?'Cleared':/issu|pend|uncl|out/i.test(v)?'Issued':''};
 /* balance colour: money you hold is green, money you owe is red */
-const balCls=(kind,v)=>Math.abs(v)<0.005?'':(kind==='spend'?(v>0?'owe':'ex'):kind==='creditor'?(v>0?'owe':'ex'):(v<0?'owe':'ex'));
+const balCls=(kind,v)=>Math.abs(v)<0.005?'':((kind==='spend'||kind==='loan')?(v>0?'owe':'ex'):kind==='creditor'?(v>0?'owe':'ex'):(v<0?'owe':'ex'));
 
 /* ---------- theme (this device only) ---------- */
 let UI={theme:''};try{UI=Object.assign(UI,JSON.parse(localStorage.getItem('ab-ui'))||{})}catch(e){}
@@ -500,15 +600,84 @@ const MONEY=['bank','tmoney','expense'];
 /* expense head kept in the payment field as "→ Head" */
 const headOf=t=>{const m=String(t?.pay||'').match(/→\s*(.+)$/);return m?m[1].trim():''};
 const payOnly=p=>String(p||'').replace(/\s*→.*$/,'').trim();
+const postAccs=()=>allAcc().filter(a=>POST.includes(a.kind));
+const findPost=name=>{const k=String(name||'').trim().toLowerCase();return k?postAccs().find(a=>a.name.trim().toLowerCase()===k)||null:null};
+const MIRT={spend:['Refund','Expense'],deposit:['Withdrawal','Deposit placed'],invest:['Sale / withdrawal','Investment'],asset:['Disposal / sale','Purchase'],loan:['Loan received','Repayment'],advance:['Recovered','Advance given']};
 function findMirror(t){if(!t)return null;const m=S.tx.get(t.id+'h');if(m)return m;
-  const a=S.acc.get(t.acc);if(!a)return null;
-  return [...S.tx.values()].find(x=>x.id!==t.id&&x.acc!==t.acc&&S.acc.get(x.acc)?.kind==='spend'&&x.date===t.date&&Math.abs((+x.inA||0)-(+t.outA||0))<0.005&&x.desc===t.desc&&String(x.pay||'').endsWith(a.name))||null}
+  const a=S.acc.get(t.acc);if(!a)return null;const amt=(+t.outA||0)||(+t.inA||0);
+  return [...S.tx.values()].find(x=>x.id!==t.id&&x.acc!==t.acc&&POST.includes(S.acc.get(x.acc)?.kind)&&x.date===t.date&&Math.abs(((+x.inA||0)||(+x.outA||0))-amt)<0.005&&x.desc===t.desc&&String(x.pay||'').endsWith(a.name))||null}
 async function syncMirror(old,o,a){
   const prev=old?findMirror(old):(S.tx.get(o.id+'h')||null),head=headOf(o);
-  if(!head||!(o.outA>0)){if(prev)await del('txns',prev.id);return}
-  let h=accsOf('spend').find(x=>x.name.trim().toLowerCase()===head.toLowerCase());
+  if(!head||!((+o.outA||0)||(+o.inA||0))){if(prev)await del('txns',prev.id);return}
+  let h=findPost(head);
+  if(h&&h.id===a.id)return;
   if(!h){h={id:uid('a'),created:Date.now(),name:head,kind:'spend',open:0,note:''};await put('accounts',h)}
-  await put('txns',{id:prev?prev.id:o.id+'h',seq:o.seq,acc:h.id,date:o.date,type:'Expense',bill:o.bill,desc:o.desc,pay:KINDS[a.kind].label+' · '+a.name,inA:o.outA,outA:0,chqNo:'',chqStatus:'',src:'mirror'});
+  const liab=h.kind==='loan',out=(+o.outA||0)>0;
+  await put('txns',{id:prev?prev.id:o.id+'h',seq:o.seq,acc:h.id,date:o.date,type:MIRT[h.kind][out?1:0],bill:o.bill,desc:o.desc,pay:KINDS[a.kind].label+' · '+a.name,
+    inA:liab?(+o.inA||0):(+o.outA||0),outA:liab?(+o.outA||0):(+o.inA||0),chqNo:'',chqStatus:'',src:'mirror'});
+}
+/* save an entry and its linked entry in the target ledger */
+async function postPair(o){const a=S.acc.get(o.acc);const old=S.tx.get(o.id)||null;await put('txns',o);await syncMirror(old,o,a)}
+
+/* ---------- monthly tools: depreciation, loan installments, advance clearing ---------- */
+function depFor(a,m){
+  const p=meta(a);const life=+p.life||0,rate=+p.rate||0;if(!life&&!rate)return {err:'Set the useful life or a depreciation % in Edit account.'};
+  if(p.d&&m<p.d.slice(0,7))return {err:'Bought after '+monthName(m)+'.'};
+  const id='dep_'+a.id+'_'+m,end=endOf(m);
+  let cost=+a.open||0,book=+a.open||0;
+  for(const t of txOf(a.id)){if(t.date>end||t.id===id)continue;if(!/^dep_/.test(t.id))cost+=+t.inA||0;book+=tin(t)-tout(t)}
+  const monthly=rate?cost*rate/1200:cost/life;
+  const amt=r2(Math.max(0,Math.min(monthly,book-(+p.res||0))));
+  return {id,amt,book,after:book-amt,monthly:r2(monthly),exists:S.tx.has(id)};
+}
+function loanFor(a,m){
+  const p=meta(a);if(p.start&&m<p.start)return {err:'First installment is in '+monthName(p.start)+'.'};
+  const pid='ln_'+a.id+'_'+m+'_p',iid='ln_'+a.id+'_'+m+'_i',end=endOf(m);
+  let bal=+a.open||0;for(const t of txOf(a.id)){if(t.date>end||t.id===pid+'h')continue;bal+=tin(t)-tout(t)}
+  const r=(+p.rate||0)/1200,P=+a.open||bal,n=+p.ten||0;
+  let emi=+p.emi||0;if(!emi&&n)emi=r?P*r/(1-Math.pow(1+r,-n)):P/n;
+  if(!emi)return {err:'Set the monthly installment or the tenure in Edit account.'};
+  if(bal<=0.004)return {err:'Loan is fully repaid.'};
+  const interest=r2(bal*r),principal=r2(Math.min(Math.max(emi-interest,0),bal));
+  return {pid,iid,bal,interest,principal,emi:r2(emi),after:bal-principal,from:S.acc.get(p.from)||null,exists:S.tx.has(pid)||S.tx.has(pid+'h')};
+}
+function advFor(a,m){
+  const head=meta(a).head||'Local Staff Salary',end=endOf(m);
+  const list=txOf(a.id).filter(t=>(+t.inA||0)>0&&t.date<=end&&!/^clr_/.test(t.id)&&!S.tx.has('clr_'+t.id));
+  return {head,list,total:list.reduce((s,t)=>s+(+t.inA||0),0)};
+}
+async function runTool(kind,ids){
+  const m=month,accs=(ids||accsOf(kind).map(a=>a.id)).map(id=>S.acc.get(id)).filter(Boolean);
+  if(!accs.length){toast('No '+KINDS[kind].label.toLowerCase()+' yet.','err');return}
+  const lines=[];let total=0,jobs=[];
+  if(kind==='asset'){
+    for(const a of accs){const d=depFor(a,m);if(d.err){lines.push(a.name+': '+d.err);continue}
+      lines.push(a.name+': '+money(d.amt)+(d.exists?' (already posted, will be updated)':'')+' → book value '+money(d.after));total+=d.amt;
+      if(d.amt>0)jobs.push(()=>postPair({id:d.id,seq:Number(endOf(m).replace(/-/g,''))*10000+9000,acc:a.id,date:endOf(m),type:'Depreciation',bill:'',desc:'Depreciation for '+monthName(m),pay:'→ Depreciation',inA:0,outA:d.amt,chqNo:'',chqStatus:'',src:'tool'}))}
+    if(!await confirmBox('Depreciation for '+monthName(m)+'\n\n'+lines.join('\n')+'\n\nTotal depreciation: '+money(total)+'\nIt is posted to each asset and to the expense ledger “Depreciation”.','Post depreciation',false))return;
+  }else if(kind==='loan'){
+    for(const a of accs){const l=loanFor(a,m);if(l.err){lines.push(a.name+': '+l.err);continue}
+      lines.push(a.name+': installment '+money(l.principal+l.interest)+' = principal '+money(l.principal)+' + interest '+money(l.interest)+(l.from?' · paid from '+l.from.name:' · no paying account set')+(l.exists?' (already posted, will be updated)':'')+' → outstanding '+money(l.after));total+=l.principal+l.interest;
+      const end=endOf(m),seq=Number(end.replace(/-/g,''))*10000+9100;
+      jobs.push(async()=>{
+        if(l.from){
+          await postPair({id:l.pid,seq,acc:l.from.id,date:end,type:'Loan repayment',bill:'',desc:'Loan installment '+monthName(m)+' – principal',pay:'→ '+a.name,inA:0,outA:l.principal,chqNo:'',chqStatus:'',src:'tool'});
+          if(l.interest>0)await postPair({id:l.iid,seq:seq+1,acc:l.from.id,date:end,type:'Expense',bill:'',desc:'Loan interest '+monthName(m)+' – '+a.name,pay:'→ Loan Interest',inA:0,outA:l.interest,chqNo:'',chqStatus:'',src:'tool'});
+        }else{
+          await put('txns',{id:l.pid+'h',seq,acc:a.id,date:end,type:'Principal repayment',bill:'',desc:'Loan installment '+monthName(m)+' – principal',pay:'',inA:0,outA:l.principal,chqNo:'',chqStatus:'',src:'tool'});
+          if(l.interest>0){let h=findPost('Loan Interest');if(!h){h={id:uid('a'),created:Date.now(),name:'Loan Interest',kind:'spend',open:0,note:''};await put('accounts',h)}
+            await put('txns',{id:l.iid+'h',seq:seq+1,acc:h.id,date:end,type:'Expense',bill:'',desc:'Loan interest '+monthName(m)+' – '+a.name,pay:'Loan · '+a.name,inA:l.interest,outA:0,chqNo:'',chqStatus:'',src:'tool'})}
+        }})}
+    if(!await confirmBox('Loan installments for '+monthName(m)+'\n\n'+lines.join('\n')+'\n\nTotal paid: '+money(total)+'\nPrincipal reduces each loan; interest goes to the cash book / bank as “Loan interest” and to the expense ledger “Loan Interest”.','Post installments',false))return;
+  }else if(kind==='advance'){
+    for(const a of accs){const v=advFor(a,m);if(!v.list.length){lines.push(a.name+': nothing to clear');continue}
+      lines.push(a.name+': '+v.list.length+' advance'+(v.list.length===1?'':'s')+', '+money(v.total)+' → '+v.head);total+=v.total;
+      for(const t of v.list)jobs.push(()=>postPair({id:'clr_'+t.id,seq:Number(endOf(m).replace(/-/g,''))*10000+9200,acc:a.id,date:endOf(m),type:'Cleared to salary',bill:t.bill||'',desc:t.desc||'Staff advance',pay:'→ '+v.head,inA:0,outA:+t.inA,chqNo:'',chqStatus:'',src:'tool'}))}
+    if(!await confirmBox('Clear staff advances to salary at the end of '+monthName(m)+'\n\n'+lines.join('\n')+'\n\nTotal moved to salary expense: '+money(total)+'\nEach advance is booked to the salary expense with its own details.','Clear to salary',false))return;
+  }
+  if(!jobs.length){toast('Nothing to post for '+monthName(m)+'.','info');return}
+  try{for(const j of jobs)await j();render();toast({asset:'Depreciation posted',loan:'Installments posted',advance:'Advances cleared to salary'}[kind]+' · '+money(total),'ok',5000)}
+  catch(err){toast('Could not post: '+(err.message||err),'err')}
 }
 const rowKind=(kind,t)=>isVoid(t)?'ret':((kind==='creditor'||kind==='spend')?(t.outA>0?'pay':''):(t.inA>0?'pay':''));
 
@@ -525,12 +694,12 @@ function go(r){
 }
 addEventListener('popstate',()=>{route=location.hash.slice(1);document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));closeMenu();render()});
 route=location.hash.slice(1);
-const pageOf=r=>r.startsWith('a-')||r==='accounts'?'pAcc':r==='funds'?'pFunds':r==='cheques'?'pChq':'pDash';
+const pageOf=r=>r.startsWith('c-')?'pCat':r.startsWith('a-')||r==='accounts'?'pAcc':r==='funds'?'pFunds':r==='cheques'?'pChq':'pDash';
 
 function render(){
   $('month').value=month;
   const p=pageOf(route);
-  for(const id of ['pDash','pAcc','pFunds','pChq'])$(id).hidden=id!==p;
+  for(const id of ['pDash','pAcc','pFunds','pChq','pCat'])$(id).hidden=id!==p;
   $('tDash').classList.toggle('on',p==='pDash');$('tFunds').classList.toggle('on',p==='pFunds');$('tChq').classList.toggle('on',p==='pChq');
   if(p==='pAcc'){
     if(route.startsWith('a-')&&okAcc(route.slice(2)))sel=route.slice(2);
@@ -538,38 +707,79 @@ function render(){
     renderAccount();
   }else if(p==='pFunds')renderFunds();
   else if(p==='pChq')renderCheques();
+  else if(p==='pCat')renderCat(route.slice(2));
   else renderDash();
   renderList(p==='pAcc'?sel:null);
   requestAnimationFrame(fitTables);
 }
 
 /* ---------- dashboard ---------- */
-function renderDash(){
+function catTotals(){
   const accs=allAcc(),st=new Map(accs.map(a=>[a.id,stats(a,month)]));
-  const tot={},cnt={};for(const k of ORDER){tot[k]=0;cnt[k]=0}
-  for(const a of accs){tot[a.kind]+=shown(a,st.get(a.id));cnt[a.kind]++}
-  const net=tot.bank+tot.tmoney+tot.expense,assets=net+tot.deposit+tot.invest;
-  const tile=(k,l)=>`<div class="card stat"><span>${l}</span><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><small>${cnt[k]} account${cnt[k]===1?'':'s'}</small></div>`;
-  $('stats').innerHTML=tile('bank','Bank balance')+tile('tmoney','T-Money')+tile('expense','Cash in hand')
-    +`<div class="card stat net"><span>Total funds</span><b>${money(net)}</b><small>bank + T-Money + cash</small></div>`
-    +tile('deposit','Deposits')+tile('invest','Investments')
-    +`<div class="card stat net"><span>Total assets</span><b>${money(assets)}</b><small>funds + deposits + investments</small></div>`
-    +`<div class="card stat"><span>Expenses · ${esc(monthName(month))}</span><b class="${balCls('spend',tot.spend)}">${money(tot.spend)}</b><small>${cnt.spend} expense head${cnt.spend===1?'':'s'}</small></div>`;
-  if(!accs.length){
-    $('dashBody').innerHTML=S.ready?`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or add your first bank, T-Money, cash, deposit, investment or expense account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`:'';
+  const sum=ks=>accs.filter(a=>ks.includes(a.kind)).reduce((t,a)=>t+shown(a,st.get(a.id)),0);
+  const cnt=ks=>accs.filter(a=>ks.includes(a.kind)).length;
+  const funds=sum(['bank','tmoney','expense']),dep=sum(['deposit','invest']),adv=sum(['advance']),asset=sum(['asset']),loan=sum(['loan']);
+  return {st,sum,cnt,funds,dep,adv,asset,loan,net:funds+dep+adv+asset-loan};
+}
+function renderDash(){
+  const T=catTotals();
+  const chq=chequeList(),pend=chq.filter(t=>(t.chqStatus||'Issued')==='Issued'),books=chqBooks();
+  const depM=[...S.tx.values()].filter(t=>/^dep_/.test(t.id)&&t.date.slice(0,7)===month&&okAcc(t.acc)).reduce((s,t)=>s+(+t.outA||0),0);
+  const V={
+    bank:[money(T.sum(['bank'])),T.cnt(['bank'])+' bank account'+(T.cnt(['bank'])===1?'':'s')],
+    tmoney:[money(T.sum(['tmoney'])),T.cnt(['tmoney'])+' T-Money account'+(T.cnt(['tmoney'])===1?'':'s')],
+    cash:[money(T.sum(['expense'])),T.cnt(['expense'])+' cash book'+(T.cnt(['expense'])===1?'':'s')],
+    cheque:[money(pend.reduce((s,t)=>s+((+t.outA||0)||(+t.inA||0)),0)),books.length+' cheque book'+(books.length===1?'':'s')+' · '+pend.length+' not cleared'],
+    funds:[money(T.funds),'Net position '+money(T.net)],
+    spend:[money(T.sum(['spend'])),T.cnt(['spend'])+' particulars · '+monthName(month)],
+    dep:[money(T.dep),T.cnt(['deposit','invest'])+' deposit'+(T.cnt(['deposit','invest'])===1?'':'s')+' & investments'],
+    asset:[money(T.asset),T.cnt(['asset'])+' asset'+(T.cnt(['asset'])===1?'':'s')+(depM?' · depreciation '+money(depM):'')],
+    loan:[money(T.loan),T.cnt(['loan'])+' loan'+(T.cnt(['loan'])===1?'':'s')+' outstanding'],
+    adv:[money(T.adv),T.cnt(['advance'])+' ledger'+(T.cnt(['advance'])===1?'':'s')+' · to clear at month end']};
+  if(!allAcc().length&&S.ready){
+    $('dashBody').innerHTML=`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or create your first account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`;
     return;
   }
-  $('dashBody').innerHTML=ORDER.map(k=>{const K=KINDS[k],list=accsOf(k);if(!list.length)return '';
-    return `<div class="grph"><h3>${K.label}</h3><span style="display:flex;gap:12px;align-items:center"><b class="${balCls(k,tot[k])}">${k==='spend'?'This month ':''}${money(tot[k])}</b><button data-new="${k}" style="padding:4px 10px;font-size:13px;min-height:0">＋ Add</button></span></div><div class="acards">`+list.map(a=>{const s=st.get(a.id);
-      return `<button class="acard k-${k}" data-id="${esc(a.id)}"><span class="lb">${k==='spend'?'Spent in '+esc(monthName(month)):esc(K.bal)}</span><span class="nm">${esc(a.name)}</span><span class="amt ${balCls(k,shown(a,s))}">${money(shown(a,s))}</span><span class="mv">${k==='spend'?`<span>Total to date ${money(s.close)}</span>`:`<span>${esc(K.inL)} ${money(s.ins)}</span><span>${esc(K.outL)} ${money(s.outs)}</span>`}</span></button>`}).join('')+'</div>'}).join('');
+  $('dashBody').innerHTML='<div class="tiles">'+CATS.map((c,i)=>`<button class="tile" style="--c:${c.c}" data-go="${c.id==='funds'?'funds':c.id==='cheque'?'cheques':'c-'+c.id}"><span class="ic">${c.ic}</span><span class="no">${i+1}</span><span class="tl">${esc(c.label)}</span><b>${esc(V[c.id][0])}</b><small>${esc(V[c.id][1])}</small></button>`).join('')+'</div>';
 }
+function renderCat(id){
+  const c=CATS.find(x=>x.id===id);if(!c){go('');return}
+  const T=catTotals(),accs=allAcc().filter(a=>c.kinds.includes(a.kind)).sort((a,b)=>a.name.localeCompare(b.name));
+  $('pCat').style.setProperty('--c',c.c);$('catHead').style.setProperty('--c',c.c);
+  const tot=T.sum(c.kinds),k0=c.kinds[0];
+  const totLabel={spend:'Spent in '+monthName(month),asset:'Book value',loan:'Outstanding',adv:'Outstanding advances'}[id]||'Balance at end of '+monthName(month);
+  const tool={asset:['asset','Post depreciation for '+monthName(month)],loan:['loan','Post installments for '+monthName(month)],adv:['advance','Clear advances to salary · '+monthName(month)]}[id];
+  $('catHead').innerHTML=`<div><button data-back style="padding:5px 12px;min-height:0;margin-bottom:10px">← Dashboard</button><div class="sub">${esc(c.ic)} · ${accs.length} account${accs.length===1?'':'s'}</div><h2>${esc(c.label)}</h2>
+    <div class="acts">${c.kinds.map(k=>`<button class="pri" data-new="${k}">＋ New ${esc(KINDS[k].label.replace(/s$/,'').toLowerCase())}</button>`).join('')}${tool?`<button data-tool="${tool[0]}">${esc(tool[1])}</button>`:''}</div></div>
+    <div class="tot"><span class="sub">${esc(totLabel)}</span><b>${money(tot)}</b></div>`;
+  $('catNote').textContent={bank:'Tap a bank account to open its ledger.',tmoney:'Tap a T-Money account to open its ledger.',cash:'Each cash book with its balance. Tap one to see its transactions.',
+    spend:'Every particular from the cash books, with what was spent in '+monthName(month)+'. Tap one to see its transactions.',
+    dep:'Deposits and investments. In a cash book entry, choose one of these in “Post to” and it is booked here.',
+    asset:'Each asset shows its book value and monthly depreciation. Use “Post depreciation” once a month.',
+    loan:'Outstanding loans. “Post installments” takes the principal off each loan and puts the interest in the cash book or bank it is paid from.',
+    adv:'Staff advances paid from the cash book (choose the advance ledger in “Post to”). At month end, “Clear advances to salary” books them to the salary expense with their details.'}[id]||'';
+  if(!accs.length){$('catBody').innerHTML=`<div class="card empty-state"><b>No ${esc(c.label.toLowerCase())} yet</b>Create one to start.<div class="row">${c.kinds.map(k=>`<button class="pri" data-new="${k}">＋ New ${esc(KINDS[k].label.replace(/s$/,'').toLowerCase())}</button>`).join('')}</div></div>`;return}
+  const card=a=>{const s=T.st.get(a.id),K=KINDS[a.kind],v=shown(a,s);let extra='';
+    if(a.kind==='spend')extra=`<span>Total to date ${money(s.close)}</span>`;
+    else if(a.kind==='asset'){const d=depFor(a,month);extra=d.err?`<span>${esc(d.err)}</span>`:`<span>Depreciation ${money(d.amt)} / month</span>${d.exists?'<span>✓ posted</span>':''}`}
+    else if(a.kind==='loan'){const l=loanFor(a,month);extra=l.err?`<span>${esc(l.err)}</span>`:`<span>Installment ${money(l.principal+l.interest)}</span><span>interest ${money(l.interest)}</span>${l.exists?'<span>✓ posted</span>':''}`}
+    else if(a.kind==='advance'){const x=advFor(a,month);extra=`<span>To clear ${money(x.total)} → ${esc(x.head)}</span>`}
+    else extra=`<span>${esc(K.inL)} ${money(s.ins)}</span><span>${esc(K.outL)} ${money(s.outs)}</span>`;
+    return `<button class="acard" style="--c:${c.c}" data-id="${esc(a.id)}"><span class="lb">${a.kind==='spend'?'Spent in '+esc(monthName(month)):esc(K.bal)}</span><span class="nm">${esc(a.name)}</span><span class="amt ${balCls(a.kind,v)}">${money(v)}</span><span class="mv">${extra}</span></button>`};
+  const list=id==='spend'?accs.slice().sort((a,b)=>shown(b,T.st.get(b.id))-shown(a,T.st.get(a.id))):accs;
+  $('catBody').innerHTML=c.kinds.length>1?c.kinds.map(k=>{const g=list.filter(a=>a.kind===k);return g.length?`<div class="subh">${esc(KINDS[k].label)} · ${money(T.sum([k]))}</div><div class="acards">${g.map(card).join('')}</div>`:''}).join('')
+    :`<div class="acards">${list.map(card).join('')}</div>`;
+}
+$('pCat').onclick=e=>{if(e.target.closest('[data-back]')){go('');return}
+  const t=e.target.closest('[data-tool]');if(t){runTool(t.dataset.tool);return}
+  const c=e.target.closest('.acard[data-id]');if(c){sel=c.dataset.id;lastSel=null;go('a-'+c.dataset.id)}};
 
 /* ---------- accounts list (left) ---------- */
 function renderList(active){
   const q=$('listSearch').value.trim().toLowerCase();
-  const html=ORDER.map(k=>{const list=accsOf(k).filter(a=>!q||(a.name+' '+(a.note||'')).toLowerCase().includes(q));if(!list.length)return '';
-    let tot=0;const items=list.map(a=>{const c=shown(a,stats(a,month));tot+=c;return `<div class="item${a.id===active?' on':''}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
-    return `<div class="gh"><span>${KINDS[k].label}${k==='spend'?' · this month':''}</span><span class="${balCls(k,tot)}">${money(tot)}</span></div>`+items}).join('');
+  const html=ORDER.map(k=>{const list=accsOf(k).filter(a=>!q||(a.name+' '+noteText(a)).toLowerCase().includes(q));if(!list.length)return '';
+    let tot=0;const items=list.map(a=>{const c=shown(a,stats(a,month));tot+=c;return `<div class="item${a.id===active?' on':''}" style="--c:${kColor(k)}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
+    return `<div class="gh" style="--c:${kColor(k)}"><span><i class="dot"></i>${KINDS[k].label}${k==='spend'?' · this month':''}</span><span class="${balCls(k,tot)}">${money(tot)}</span></div>`+items}).join('');
   $('accList').innerHTML=html||`<div class="empty-state" style="padding:20px 8px">${allAcc().length?'No account matches.':'<b>No accounts yet</b>Tap “＋ New account” above to create one.'}</div>`;
 }
 
@@ -581,7 +791,10 @@ function renderAccount(){
   if(lastSel!==sel){lastSel=sel;$('aSearch').value='';closeEntry(true);
     const st0=month+'-01',en0=endOf(month),tx0=txOf(sel);
     $('aRange').value='all';}
-  $('aKind').textContent=K.label+(a.note?' · '+a.note:'');
+  $('aKind').textContent=K.label+(noteText(a)?' · '+noteText(a):'');
+  $('sr').style.setProperty('--c',kColor(a.kind));
+  const tl={asset:'Post depreciation · '+monthName(month),loan:'Post installment · '+monthName(month),advance:'Clear to salary · '+monthName(month)}[a.kind];
+  $('bTool').hidden=!tl;if(tl)$('bTool').textContent=tl;
   $('bDayCB').hidden=$('bMonCB').hidden=!MONEY.includes(a.kind);
   $('bDayCB').textContent=a.kind==='expense'?'⬇ Day cash book':'⬇ Day sheet';$('bMonCB').textContent=a.kind==='expense'?'⬇ Month cash book':'⬇ Month sheets';$('aName').textContent=a.name;
   $('eInL').textContent=K.inL;$('eOutL').textContent=K.outL;
@@ -617,11 +830,12 @@ function openEntry(t,preset){
   $('eDate').value=t?.date||(today().startsWith(month)?today():month+'-01');
   $('eType').value=t?.type||preset?.type||KINDS[a.kind].types[0][0];
   $('eBill').value=t?.bill||'';$('eDesc').value=t?.desc||'';$('ePay').value=payOnly(t?.pay);
-  $('eHeadW').hidden=!MONEY.includes(a.kind);$('headList').innerHTML=accsOf('spend').map(h=>`<option value="${esc(h.name)}">`).join('');
+  $('eHeadW').hidden=!MONEY.includes(a.kind);$('headList').innerHTML=postAccs().sort((x,y)=>POST.indexOf(x.kind)-POST.indexOf(y.kind)||x.name.localeCompare(y.name)).map(h=>`<option value="${esc(h.name)}">${esc(KINDS[h.kind].label)}</option>`).join('');
   $('eHead').value=t?headOf(t)||'':'';
   $('eChq').value=t?.chqNo||'';$('eChqS').value=t?.chqNo?(t.chqStatus||'Issued'):'';
   $('eIn').value=t?.inA?String(t.inA):'';$('eOut').value=t?.outA?String(t.outA):'';
   $('eSave').textContent=t?'Update entry':'Save entry';$('eMsg').textContent='';
+  if(preset?.no)$('eChq').value=preset.no;
   (preset?.chq?$('eChq'):$('eDate')).focus();
   $('entryPanel').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
@@ -635,7 +849,7 @@ $('fEntry').onsubmit=async e=>{e.preventDefault();
   if(!inA&&!outA){$('eMsg').textContent='Enter an amount in '+KINDS[a.kind].inL+' or '+KINDS[a.kind].outL+'.';toast('Enter an amount.','err');return}
   const old=editId?S.tx.get(editId):null;
   const chq=$('eChq').value.trim();
-  const head=MONEY.includes(a.kind)&&outA>0?$('eHead').value.trim():'';
+  const head=MONEY.includes(a.kind)?$('eHead').value.trim():'';
   const pay=$('ePay').value.trim();
   const o={...(old||{id:uid('t'),seq:Date.now()}),acc:a.id,date:$('eDate').value,type:$('eType').value,bill:$('eBill').value.trim(),desc:$('eDesc').value.trim(),pay:head?(pay?pay+' ':'')+'→ '+head:pay,inA,outA,chqNo:chq,chqStatus:chq?($('eChqS').value||'Issued'):''};
   $('eSave').disabled=true;
@@ -668,7 +882,7 @@ function placeMenu(){const m=$('menu');if(!menuAnchor||!menuAnchor.isConnected){
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('.more'))closeMenu()});
 addEventListener('scroll',()=>{if($('menu').classList.contains('open'))placeMenu()},true);addEventListener('resize',()=>{if($('menu').classList.contains('open'))placeMenu()});
-function confirmBox(msg){return new Promise(res=>{$('cfMsg').textContent=msg;$('ovConfirm').classList.add('on');$('cfYes').focus();
+function confirmBox(msg,yes='Delete',danger=true){return new Promise(res=>{$('cfMsg').textContent=msg;$('cfYes').textContent=yes;$('cfYes').style.background=$('cfYes').style.borderColor=danger?'var(--warn)':'';$('ovConfirm').classList.add('on');$('cfYes').focus();
   const done=v=>{$('ovConfirm').classList.remove('on');$('cfYes').onclick=$('cfNo').onclick=null;res(v)};$('cfYes').onclick=()=>done(true);$('cfNo').onclick=()=>done(false)})}
 
 $('aTable').onclick=e=>{const b=e.target.closest('.more[data-tx]');if(!b)return;e.stopPropagation();const t=S.tx.get(b.dataset.tx);if(!t)return;
@@ -680,6 +894,7 @@ async function deleteAcc(a){
   if(!await confirmBox('Delete the account “'+a.name+'”'+(n?' and all its '+n+' entr'+(n===1?'y':'ies'):'')+'? This cannot be undone.'))return false;
   try{await delAccount(a.id);sel=null;lastSel=null;render();toast('Account deleted · '+a.name,'del');return true}catch(err){toast('Could not delete: '+(err.message||err),'err');return false}
 }
+$('bTool').onclick=()=>{const a=S.acc.get(sel);if(a)runTool(a.kind,[a.id])};
 $('bDayCB').onclick=()=>openExport('day');$('bMonCB').onclick=()=>openExport('month');
 $('bEditAcc').onclick=()=>{const a=S.acc.get(sel);if(a)openAcc(a)};
 $('bDelAcc').onclick=()=>{const a=S.acc.get(sel);if(a)deleteAcc(a)};
@@ -690,15 +905,29 @@ $('bNewAcc').onclick=()=>{sideClose();openAcc(null)};
 let editAcc=null;
 function openAcc(a,kind){editAcc=a||null;
   $('accTitle').textContent=a?'Edit account':'New account';$('accSave').textContent=a?'Save':'Create account';$('accDel').hidden=!a;
-  $('accName').value=a?.name||'';$('accKind').value=a?.kind||kind||'bank';$('accOpen').value=a?.open?String(a.open):'';$('accNote').value=a?.note||'';
+  $('accName').value=a?.name||'';$('accKind').value=a?.kind||kind||'bank';$('accOpen').value=a?.open?String(a.open):'';$('accNote').value=noteText(a);
+  const P=meta(a);$('pDate').value=P.d||'';$('pLife').value=P.life||'';$('pRate').value=P.rate&&a?.kind==='asset'?P.rate:'';$('pRes').value=P.res||'';
+  $('lRate').value=a?.kind==='loan'&&P.rate?P.rate:'';$('lEmi').value=P.emi||'';$('lTen').value=P.ten||'';$('lStart').value=P.start||month;$('vHead').value=P.head||'';
+  $('lFrom').innerHTML='<option value="">— not set —</option>'+allAcc().filter(x=>MONEY.includes(x.kind)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${esc(KINDS[x.kind].label)})</option>`).join('');$('lFrom').value=P.from||'';
   $('accErr').textContent='';accHint();$('ovAcc').classList.add('on');$('accName').focus()}
 $('accDel').onclick=async()=>{if(!editAcc)return;$('ovAcc').classList.remove('on');await deleteAcc(editAcc)};
-function accHint(){$('accHint').textContent={bank:'Opening balance = money in the bank before your first entry.',tmoney:'Opening balance = T-Money balance before your first entry.',expense:'Opening balance = cash in hand before your first entry.',deposit:'Opening balance = amount already on deposit before your first entry.',invest:'Opening balance = value of the investment before your first entry.',spend:'An expense head such as Rent, Fuel or Salaries. Opening balance = amount already spent before your first entry (usually 0).'}[$('accKind').value]}
+function accHint(){const k=$('accKind').value;
+  $('accHint').textContent={bank:'Opening balance = money in the bank before your first entry.',tmoney:'Opening balance = T-Money balance before your first entry.',expense:'Opening balance = cash in hand before your first entry.',deposit:'Opening balance = amount already on deposit before your first entry.',invest:'Opening balance = value of the investment before your first entry.',spend:'A particular such as Rent, Fuel or Salaries. Opening balance = amount already spent before your first entry (usually 0).',
+    asset:'Opening balance = purchase cost (or the book value when you start). Monthly depreciation = cost ÷ useful life, or cost × % ÷ 12.',loan:'Opening balance = loan amount outstanding when you start. The installment is split each month into principal (off the loan) and interest (to the cash book or bank).',advance:'Advances paid from a cash book land here when you choose this ledger in “Post to”. At month end they are cleared to the salary expense.'}[k];
+  $('accPar').hidden=!['asset','loan','advance'].includes(k);$('accParL').textContent={asset:'Depreciation',loan:'Loan terms',advance:'Month-end clearing'}[k]||'Details';
+  for(const el of $('accPar').querySelectorAll('[data-k]'))el.hidden=el.dataset.k!==k;
+  $('accOpen').previousElementSibling.textContent={asset:'Purchase cost',loan:'Loan amount outstanding'}[k]||'Opening balance';
+}
 $('accKind').onchange=accHint;
 $('accCancel').onclick=()=>$('ovAcc').classList.remove('on');
 $('fAcc').onsubmit=async e=>{e.preventDefault();const name=$('accName').value.trim();if(!name){$('accErr').textContent='Give the account a name.';return}
   const isNew=!editAcc;
-  const o={...(editAcc||{id:uid('a'),created:Date.now()}),name,kind:$('accKind').value,open:parseNum($('accOpen').value),note:$('accNote').value.trim()};
+  const kind=$('accKind').value,text=$('accNote').value.trim();let P=null;
+  if(kind==='asset')P={d:$('pDate').value,life:parseNum($('pLife').value)||'',rate:parseNum($('pRate').value)||'',res:parseNum($('pRes').value)||''};
+  if(kind==='loan')P={rate:parseNum($('lRate').value)||'',emi:parseNum($('lEmi').value)||'',ten:parseNum($('lTen').value)||'',start:$('lStart').value,from:$('lFrom').value};
+  if(kind==='advance')P={head:$('vHead').value.trim()};
+  if(P)for(const k of Object.keys(P))if(P[k]===''||P[k]==null)delete P[k];
+  const o={...(editAcc||{id:uid('a'),created:Date.now()}),name,kind,open:parseNum($('accOpen').value),note:P&&Object.keys(P).length?JSON.stringify({t:text,...P}):text};
   $('accSave').disabled=true;
   try{await put('accounts',o);$('ovAcc').classList.remove('on');
     if(isNew){sel=o.id;lastSel=null;go('a-'+o.id);toast(KINDS[o.kind].label+' account created · '+name,'ok')}else{render();toast('Account updated · '+name,'ok')}}
@@ -708,19 +937,21 @@ $('fAcc').onsubmit=async e=>{e.preventDefault();const name=$('accName').value.tr
 /* ---------- funds position ---------- */
 function renderFunds(){
   $('fAsOf').textContent='As at end of '+monthName(month);
-  const accs=allAcc(),st=new Map(accs.map(a=>[a.id,stats(a,month)]));
+  const T=catTotals(),st=T.st;
   const sum=k=>accsOf(k).reduce((t,a)=>t+st.get(a.id).close,0);
-  const avail=FUNDS.reduce((t,k)=>t+sum(k),0),hold=HOLD.reduce((t,k)=>t+sum(k),0),net=avail+hold;
-  const spent=accsOf('spend').reduce((t,a)=>t+shown(a,st.get(a.id)),0);
+  const avail=T.funds,net=T.net,spent=T.sum(['spend']);
   $('fNet').textContent=money(net);$('fNet').className=net<0?'owe':'';
-  $('fMinis').innerHTML=[['Bank',sum('bank')],['T-Money',sum('tmoney')],['Cash in hand',sum('expense')],['Total funds',avail],['Deposits',sum('deposit')],['Investments',sum('invest')],['Expenses this month',spent]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
+  $('fNet').previousElementSibling.textContent='Net position';$('fNet').nextElementSibling.textContent='funds + deposits + advances + assets − loans';
+  $('fMinis').innerHTML=[['Total funds',avail],['Deposits & investments',T.dep],['Staff advances',T.adv],['Fixed assets',T.asset],['Loans outstanding',T.loan],['Net position',net],['Expenses this month',spent]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
   const base=FUNDS.reduce((t,k)=>t+accsOf(k).reduce((u,a)=>u+Math.max(0,st.get(a.id).close),0),0)||1;
   const row=(a,share)=>{const v=st.get(a.id).close;return `<tr data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td>${esc(KINDS[a.kind].label)}</td><td>${share?`<div class="sharebar"><i style="width:${(Math.max(0,v)/base*100).toFixed(1)}%"></i></div>`:''}</td><td class="r ${balCls(a.kind,v)}">${money(v)}</td></tr>`};
+  const grp=(k,share)=>{const g=accsOf(k);return g.length?`<tr class="grp"><td colspan="3">${KINDS[k].label}</td><td class="r">${money(sum(k))}</td></tr>`+g.map(a=>row(a,share)).join(''):''};
   let h='<thead><tr><th>Account</th><th>Type</th><th>Share of funds</th><th class="r">Balance</th></tr></thead><tbody>';
-  for(const k of FUNDS){const g=accsOf(k);if(!g.length)continue;h+=`<tr class="grp"><td colspan="3">${KINDS[k].label}</td><td class="r">${money(sum(k))}</td></tr>`+g.map(a=>row(a,true)).join('')}
+  h+=FUNDS.map(k=>grp(k,true)).join('');
   h+=`<tr class="subtot"><td colspan="3">Total funds (bank + T-Money + cash)</td><td class="r">${money(avail)}</td></tr>`;
-  for(const k of HOLD){const g=accsOf(k);if(!g.length)continue;h+=`<tr class="grp"><td colspan="3">${KINDS[k].label}</td><td class="r">${money(sum(k))}</td></tr>`+g.map(a=>row(a,false)).join('')}
-  h+=`<tr class="netrow"><td colspan="3">Total assets</td><td class="r">${money(net)}</td></tr>`;
+  h+=['deposit','invest','advance','asset'].map(k=>grp(k,false)).join('');
+  if(accsOf('loan').length)h+=`<tr class="grp"><td colspan="3">Less: loans outstanding</td><td class="r owe">${money(-T.loan)}</td></tr>`+accsOf('loan').map(a=>row(a,false)).join('');
+  h+=`<tr class="netrow"><td colspan="3">Net position</td><td class="r">${money(net)}</td></tr>`;
   const sp=accsOf('spend');
   if(sp.length)h+=`<tr class="grp"><td colspan="3">Expenses in ${esc(monthName(month))} (not part of the totals)</td><td class="r owe">${money(spent)}</td></tr>`+sp.map(a=>{const v=shown(a,st.get(a.id));return `<tr data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td>Expense</td><td></td><td class="r ${balCls('spend',v)}">${money(v)}</td></tr>`}).join('');
   h+='</tbody>';
@@ -732,6 +963,13 @@ function renderFunds(){
 $('fTable').onclick=e=>{const tr=e.target.closest('tr[data-go]');if(tr)go('a-'+tr.dataset.go)};
 
 /* ---------- cheque book ---------- */
+const chqNum=v=>{const d=String(v||'').replace(/\D/g,'');return d?parseInt(d,10):NaN};
+function chqBooks(){return [...S.acc.values()].filter(a=>a.kind==='chqbook'&&okAcc(meta(a).acc))}
+function bookInfo(b){const P=meta(b),from=chqNum(P.from),to=chqNum(P.to),acc=S.acc.get(P.acc);
+  const inBook=chequeList().filter(t=>t.acc===P.acc&&chqNum(t.chqNo)>=from&&chqNum(t.chqNo)<=to);
+  const used=new Set(inBook.map(t=>chqNum(t.chqNo)));let next=null;for(let n=from;n<=to;n++)if(!used.has(n)){next=n;break}
+  const total=to-from+1,w=String(P.from).length;
+  return {P,from,to,acc,inBook,used:used.size,total,left:total-used.size,next:next==null?null:String(next).padStart(w,'0'),pend:inBook.filter(t=>(t.chqStatus||'Issued')==='Issued').length}}
 function chequeList(){return [...S.tx.values()].filter(t=>t.chqNo&&okAcc(t.acc))}
 function renderCheques(){
   const all=chequeList(),cur=$('cAcc').value;
@@ -743,19 +981,40 @@ function renderCheques(){
   for(const t of all){const c=cnt[stOf(t)]||cnt.Issued;c[0]++;c[1]+=amt(t)}
   $('cPend').textContent=money(cnt.Issued[1]);$('cPendN').textContent=cnt.Issued[0]+' cheque'+(cnt.Issued[0]===1?'':'s');
   $('cMinis').innerHTML=Object.entries(cnt).map(([k,[n,v]])=>`<div><span>${k} (${n})</span><b>${money(v)}</b></div>`).join('');
+  const books=chqBooks(),cb=$('cBook').value;
+  $('cBook').innerHTML='<option value="">All cheque books</option>'+books.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  if(books.some(b=>b.id===cb))$('cBook').value=cb;
+  const bk=books.find(b=>b.id===$('cBook').value),bi=bk?bookInfo(bk):null;
+  $('cBooks').innerHTML=books.map(b=>{const x=bookInfo(b);return `<button class="cbook${bk&&bk.id===b.id?' on':''}" data-book="${esc(b.id)}"><b>${esc(b.name)}</b><small>${esc(x.acc?x.acc.name:'')} · ${esc(x.P.from)} – ${esc(x.P.to)}</small><small>${x.total} leaves · ${x.used} used · <strong>${x.left} left</strong>${x.pend?' · '+x.pend+' not cleared':''}${x.next?' · next '+esc(x.next):''}</small><span class="bar"><i style="width:${(x.used/x.total*100).toFixed(1)}%"></i></span><span class="x" data-delbook="${esc(b.id)}" title="Remove this cheque book" role="button">✕</span></button>`}).join('')
+    ||'<p class="mut" style="margin:0">No cheque books yet. Add one with its first and last cheque number to see leaves used and left.</p>';
   const fs=$('cStatus').value,fa=$('cAcc').value,q=$('cSearch').value.trim().toLowerCase();
-  const list=all.filter(t=>(!fs||stOf(t)===fs)&&(!fa||t.acc===fa)&&(!q||[t.chqNo,t.bill,t.desc,t.pay,t.type,S.acc.get(t.acc).name,money(amt(t))].join(' ').toLowerCase().includes(q)))
+  const list=all.filter(t=>(!bi||(t.acc===bi.P.acc&&chqNum(t.chqNo)>=bi.from&&chqNum(t.chqNo)<=bi.to))&&(!fs||stOf(t)===fs)&&(!fa||t.acc===fa)&&(!q||[t.chqNo,t.bill,t.desc,t.pay,t.type,S.acc.get(t.acc).name,money(amt(t))].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.chqNo).localeCompare(String(a.chqNo),undefined,{numeric:true}));
   $('cTable').innerHTML=`<thead><tr><th>Cheque no.</th><th>Date</th><th>Account</th><th>Paid to / description</th><th>Bill / ref</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>`+
     (list.map(t=>`<tr class="${stOf(t)==='Cleared'?'pay':isVoid(t)?'ret':''}${isVoid(t)?' void':''}"><td class="pr">${esc(t.chqNo)}</td><td>${fd(t.date)}</td><td>${esc(S.acc.get(t.acc).name)}</td><td>${esc(t.desc||t.type)}</td><td>${esc(t.bill)}</td><td class="r"><b>${money(amt(t))}</b></td><td><select class="stsel" data-tx="${esc(t.id)}" aria-label="Status of cheque ${esc(t.chqNo)}">${['Issued','Cleared','Bounced','Cancelled'].map(x=>`<option${x===stOf(t)?' selected':''}>${x}</option>`).join('')}</select></td><td><span class="actions"><button class="more" data-chq="${esc(t.id)}" aria-label="Cheque actions">＋</button></span></td></tr>`).join('')
      ||`<tr><td colspan="8" class="empty">${all.length?'No cheques match these filters.':'No cheques yet. Click “＋ Add cheque”, or enter a cheque no. on any payment.'}</td></tr>`)+'</tbody>';
 }
-$('cStatus').onchange=render;$('cAcc').onchange=render;$('cSearch').oninput=render;
+$('cStatus').onchange=render;$('cAcc').onchange=render;$('cSearch').oninput=render;$('cBook').onchange=render;
+$('cBooks').onclick=async e=>{const d=e.target.closest('[data-delbook]');if(d){e.stopPropagation();const b=S.acc.get(d.dataset.delbook);
+    if(b&&await confirmBox('Remove the cheque book “'+b.name+'”? The cheques themselves stay in the bank book.','Remove')){try{await del('accounts',b.id);render();toast('Cheque book removed','del')}catch(err){toast('Could not remove: '+(err.message||err),'err')}}return}
+  const c=e.target.closest('[data-book]');if(c){$('cBook').value=$('cBook').value===c.dataset.book?'':c.dataset.book;render()}};
+$('bAddBook').onclick=()=>{const ms=allAcc().filter(a=>a.kind==='bank'||a.kind==='tmoney');if(!ms.length){toast('Create a bank or T-Money account first.','err');openAcc(null,'bank');return}
+  $('bkAcc').innerHTML=ms.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');if($('cAcc').value)$('bkAcc').value=$('cAcc').value;
+  $('bkFrom').value='';$('bkTo').value='';$('bkName').value='';$('bkErr').textContent='';$('ovBook').classList.add('on');$('bkFrom').focus()};
+$('bkCancel').onclick=()=>$('ovBook').classList.remove('on');
+$('fBook').onsubmit=async e=>{e.preventDefault();const f=$('bkFrom').value.trim(),t=$('bkTo').value.trim(),a=S.acc.get($('bkAcc').value);
+  if(!(chqNum(f)<=chqNum(t))){$('bkErr').textContent='The last cheque number must be the same as or higher than the first.';return}
+  if(chqNum(t)-chqNum(f)>2000){$('bkErr').textContent='That is more than 2,000 leaves. Check the numbers.';return}
+  const name=$('bkName').value.trim()||(a.name+' · '+f+'–'+t);
+  try{await put('accounts',{id:uid('b'),created:Date.now(),name,kind:'chqbook',open:0,note:JSON.stringify({t:'',acc:a.id,from:f,to:t})});$('ovBook').classList.remove('on');render();toast('Cheque book added · '+name,'ok')}
+  catch(err){$('bkErr').textContent='Could not save: '+(err.message||err)}};
 $('cTable').onchange=async e=>{const s=e.target.closest('select[data-tx]');if(!s)return;const t=S.tx.get(s.dataset.tx);if(!t)return;
   try{await put('txns',{...t,chqStatus:s.value});render();toast('Cheque '+t.chqNo+' marked '+s.value,'ok')}catch(err){toast('Could not save: '+(err.message||err),'err')}};
 $('cTable').onclick=e=>{const b=e.target.closest('.more[data-chq]');if(!b)return;e.stopPropagation();const t=S.tx.get(b.dataset.chq);if(!t)return;
   openMenu(b,[['Edit in its account',()=>{sel=t.acc;lastSel=t.acc;go('a-'+t.acc);setTimeout(()=>openEntry(t),0)}],['Open account',()=>go('a-'+t.acc)]])};
-$('bAddChq').onclick=()=>{const id=$('cAcc').value||(accsOf('bank')[0]||accsOf('tmoney')[0]||{}).id;if(!id){toast('Create a bank or T-Money account first.','err');openAcc(null,'bank');return}
+$('bAddChq').onclick=()=>{const bk=chqBooks().find(b=>b.id===$('cBook').value),bi=bk?bookInfo(bk):null;
+  if(bi){sel=bi.P.acc;lastSel=bi.P.acc;go('a-'+bi.P.acc);setTimeout(()=>openEntry(null,{type:'Cheque payment',chq:true,no:bi.next||''}),0);return}
+  const id=$('cAcc').value||(accsOf('bank')[0]||accsOf('tmoney')[0]||{}).id;if(!id){toast('Create a bank or T-Money account first.','err');openAcc(null,'bank');return}
   sel=id;lastSel=id;go('a-'+id);setTimeout(()=>openEntry(null,{type:'Cheque payment',chq:true}),0)};
 
 /* ---------- import ---------- */
@@ -1021,7 +1280,7 @@ async function cbImport(){
   else acc={...S.acc.get($('cbAcc').value)};
   if(!txOf(acc.id).length)acc.open=first.opening;
   const prefix=$('cbPrefix').value?acc.name.replace(/\s+cash$/i,'')+' – ':'';
-  const heads=new Map(accsOf('spend').map(a=>[a.name.trim().toLowerCase(),a]));const newAccs=[acc];
+  const heads=new Map(postAccs().map(a=>[a.name.trim().toLowerCase(),a]));const newAccs=[acc];
   const headFor=cat=>{const nm=(prefix+(cbMap[cat].name||cat).trim()).trim();const k=nm.toLowerCase();if(heads.has(k))return heads.get(k);
     const h={id:uid('a'),created:Date.now(),name:nm,kind:'spend',open:0,note:'From cash book'};heads.set(k,h);newAccs.push(h);return h};
   const tx=[];
@@ -1102,7 +1361,9 @@ async function downloadExcel(){
   const avail=FUNDS.reduce((t,k)=>t+sum(k),0);
   fr.push({kind:'pay',v:['Total funds (bank + T-Money + cash)','',avail]});
   let hold=0;for(const k of HOLD){const g=accsOf(k);if(!g.length)continue;hold+=sum(k);fr.push({kind:'head',v:[KINDS[k].label,'',sum(k)]});g.forEach(a=>fr.push({kind:'white',v:['   '+a.name,KINDS[k].label,stats(a,month).close]}))}
-  fr.push({kind:'pay',v:['Total assets','',avail+hold]});
+  for(const k of ['advance','asset']){const g=accsOf(k);if(!g.length)continue;hold+=sum(k);fr.push({kind:'head',v:[KINDS[k].label,'',sum(k)]});g.forEach(a=>fr.push({kind:'white',v:['   '+a.name,KINDS[k].label,stats(a,month).close]}))}
+  const lo=accsOf('loan');let ls=0;if(lo.length){ls=sum('loan');fr.push({kind:'yel',v:['Less: loans outstanding','',-ls]});lo.forEach(a=>fr.push({kind:'white',v:['   '+a.name,'Loan',stats(a,month).close]}))}
+  fr.push({kind:'pay',v:['Net position','',avail+hold-ls]});
   const sp=accsOf('spend');if(sp.length){let t=0;const rows=sp.map(a=>{const st=stats(a,month),v=st.ins-st.outs;t+=v;return {kind:'white',v:['   '+a.name,'Expense',v]}});fr.push({kind:'yel',v:['Expenses in '+monthName(month)+' (not part of totals)','',t]});fr.push(...rows)}
   xlTable(wb,'Funds position',[['Funds position at end of '+monthName(month),40,null,'left'],['Type',16,null,'center'],['Balance',20,BF,'right']],fr,null,3);
   // cheque book
@@ -1163,7 +1424,7 @@ function xlCashDay(wb,a,date){
     if(!heads.has(name))heads.set(name,[]);heads.get(name).push(t);
   }
   const right=[];
-  for(const [h,ts] of heads){right.push({head:'BY '+h.toUpperCase()+' EXP.'});for(const t of ts)right.push({desc:t.desc||t.type,amt:t.outA,inv:t.bill||''});right.push({})}
+  for(const [h,ts] of heads){const tk=findPost(h)?.kind;right.push({head:'BY '+h.toUpperCase()+(tk&&tk!=='spend'?' A/C':' EXP.')});for(const t of ts)right.push({desc:t.desc||t.type,amt:t.outA,inv:t.bill||''});right.push({})}
   const otherText=t=>{const d=String(t.desc||'').toUpperCase();if(/RECEIVED IN|DEPOSITED IN|CASH GIVEN|GIVEN TO|TRANSFER TO/.test(d))return t.desc;
     return ({'Bank deposit':'CASH DEPOSITED IN BANK','Received in bank':'PAYMENT RECEIVED IN BANK','Cheque deposit':'CASH DEPOSITED IN BANK'}[t.type]||'CASH GIVEN TO')+(t.desc?' – '+t.desc:'')+(t.pay?' ('+payOnly(t.pay)+')':'')};
   for(const t of others)right.push({desc:otherText(t),amt:t.outA,other:true});
@@ -1252,6 +1513,16 @@ async function sample(){
     [3,28,'Interest credited','','Monthly interest','Ecobank',7500,0],[4,10,'Additional investment','','Bond purchase','From main bank',500000,0],
     [5,5,'Rent','RNT-01','December rent','T-Money cheque T-00021',30000,0],[6,15,'Fuel','R-031','Delivery van','Cash',18000,0],[6,25,'Fuel','R-040','Generator','Cash',12000,0]];
   let s=Date.now();await putMany('txns',T.map(([ai,day,type,bill,desc,pay,inA,outA,chqNo,chqStatus])=>({id:uid('t'),seq:s++,acc:A[ai].id,date:d(day),type,bill,desc,pay,inA,outA,chqNo:chqNo||'',chqStatus:chqStatus||'',src:'sample'})));
+  /* fixed asset, loan, staff advances and a cheque book */
+  const bank=A[0],cash=A[1];
+  const X=[{id:uid('a'),created:Date.now(),name:'Delivery truck 5196 AJ',kind:'asset',open:18000000,note:JSON.stringify({t:'Isuzu NPR',d:'2025-01-15',life:60})},
+    {id:uid('a'),created:Date.now(),name:'Generator 60 kVA',kind:'asset',open:6000000,note:JSON.stringify({t:'Factory',d:'2026-03-01',rate:20})},
+    {id:uid('a'),created:Date.now(),name:'Ecobank vehicle loan',kind:'loan',open:12000000,note:JSON.stringify({t:'9% · 36 months',rate:9,ten:36,start:'2026-01',from:bank.id})},
+    {id:uid('a'),created:Date.now(),name:'Local staff advances',kind:'advance',open:0,note:JSON.stringify({t:'',head:'Local Staff Salary'})},
+    {id:uid('b'),created:Date.now(),name:'Main bank · 004501–004550',kind:'chqbook',open:0,note:JSON.stringify({t:'',acc:bank.id,from:'004501',to:'004550'})}];
+  await putMany('accounts',X);
+  for(const [day,desc,amt] of [[8,'Advance to Koffi (driver)',25000],[18,'Advance to Ama (cleaner)',15000]])
+    await postPair({id:uid('t'),seq:Number((m+'-'+pad(day)).replace(/-/g,''))*10000+50,acc:cash.id,date:d(day),type:'Staff advance',bill:'',desc,pay:'→ Local staff advances',inA:0,outA:amt,chqNo:'',chqStatus:'',src:'sample'});
   render();toast('Sample data added','ok');
 }
 
@@ -1260,7 +1531,8 @@ for(const b of document.querySelectorAll('.tab'))b.onclick=()=>{sideClose();go(b
 $('brand').onclick=()=>go('');
 $('month').onchange=()=>{if($('month').value){month=$('month').value;render()}};
 $('bExcel').onclick=openExport;$('bImport').onclick=openImport;
-$('dashBody').onclick=e=>{const c=e.target.closest('.acard[data-id]');if(c){sel=c.dataset.id;go('a-'+c.dataset.id);return}
+$('dashBody').onclick=e=>{const tl=e.target.closest('.tile[data-go]');if(tl){go(tl.dataset.go);return}
+  const c=e.target.closest('.acard[data-id]');if(c){sel=c.dataset.id;go('a-'+c.dataset.id);return}
   const b=e.target.closest('button[data-act]');if(!b)return;
   if(b.dataset.act==='import')openImport();if(b.dataset.act==='accounts')go('accounts');if(b.dataset.act==='sample'){b.disabled=true;sample()}};
 $('accList').onclick=e=>{const it=e.target.closest('.item[data-id]');if(!it)return;sel=it.dataset.id;lastSel=null;sideClose();go('a-'+sel)};
