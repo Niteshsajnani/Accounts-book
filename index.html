@@ -64,7 +64,7 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 .acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
 .acard{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);border-left:4px solid var(--acc);background:var(--card);color:var(--ink);font-weight:400;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .acard:hover{background:var(--row);transform:translateY(-1px)}
-.acards .acard{border-left:4px solid var(--acc)}.acards .acard.k-tmoney{border-left-color:#e8590c}.acards .acard.k-creditor{border-left-color:#c8372d}.acards .acard.k-expense{border-left-color:#7c4dff}
+.acards .acard{border-left:4px solid var(--acc)}.acards .acard.k-tmoney{border-left-color:#e8590c}.acards .acard.k-creditor{border-left-color:#c8372d}.acards .acard.k-expense{border-left-color:#7c4dff}.acards .acard.k-deposit{border-left-color:#0d9488}.acards .acard.k-invest{border-left-color:#b7791f}.acards .acard.k-spend{border-left-color:#c8372d}
 .acard .nm{display:block;font-weight:700;font-size:15px}
 .acard .lb{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
 .acard .amt{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:6px 0 4px}
@@ -275,7 +275,7 @@ main{padding:12px}
   <div class="card">
     <div class="pagehead">
       <div><div class="acc-kind" id="fAsOf"></div><h2>Funds position</h2></div>
-      <div class="big"><span class="mut">Total funds</span><div id="fNet"></div><span class="mut">bank + T-Money + cash</span></div>
+      <div class="big"><span class="mut">Total assets</span><div id="fNet"></div><span class="mut">funds + deposits + investments</span></div>
     </div>
     <div class="minis" id="fMinis"></div>
     <div class="wrap"><table id="fTable"></table></div>
@@ -310,7 +310,7 @@ main{padding:12px}
   <h3 id="accTitle">Edit account</h3>
   <div class="grid">
     <div><label for="accName">Account name</label><input id="accName" required></div>
-    <div><label for="accKind">Account type</label><select id="accKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option></select></div>
+    <div><label for="accKind">Account type</label><select id="accKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option><option value="deposit">Deposit (fixed / term)</option><option value="invest">Investment</option><option value="spend">Expense category</option></select></div>
     <div><label for="accOpen">Opening balance</label><input id="accOpen" inputmode="decimal" placeholder="0.00"></div>
     <div><label for="accNote">Notes</label><input id="accNote" placeholder="Account no., contact…"></div>
   </div>
@@ -338,7 +338,7 @@ main{padding:12px}
         <div><label for="impMode">Target</label><select id="impMode"><option value="existing">An existing account</option><option value="new">A new account</option><option value="column">Account named in a column</option></select></div>
         <div id="impAccL"><label for="impAcc">Account</label><select id="impAcc"></select></div>
         <div id="impNewL"><label for="impNew">New account name</label><input id="impNew"></div>
-        <div id="impKindL"><label for="impKind">Type for new accounts</label><select id="impKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option></select></div>
+        <div id="impKindL"><label for="impKind">Type for new accounts</label><select id="impKind"><option value="bank">Bank book</option><option value="tmoney">T-Money</option><option value="expense">Cash (local expense)</option><option value="deposit">Deposit (fixed / term)</option><option value="invest">Investment</option><option value="spend">Expense category</option></select></div>
       </div>
     </fieldset>
     <fieldset><legend>Match your columns</legend>
@@ -377,13 +377,19 @@ const KINDS={
  tmoney:{label:'T-Money',inL:'Received',outL:'Paid out',bal:'T-Money balance',types:[['Cash in','in'],['Received','in'],['Transfer in','in'],['Cheque deposit','in'],['Payment','out'],['Cheque payment','out'],['Bill payment','out'],['Cash out','out'],['Transfer out','out'],['Fees','out'],['Opening balance','in']]},
  expense:{label:'Cash',inL:'Cash received',outL:'Spent',bal:'Cash in hand',types:[['Cash received','in'],['Refund','in'],['Expense','out'],['Bill payment','out'],['Purchase','out'],['Opening balance','in']]}
 };
-const ORDER=['bank','tmoney','expense'];
+KINDS.deposit={label:'Deposits',inL:'Deposited',outL:'Withdrawn',bal:'Deposit balance',types:[['Deposit placed','in'],['Top-up','in'],['Interest credited','in'],['Withdrawal','out'],['Matured / closed','out'],['Penalty / fees','out'],['Opening balance','in']]};
+KINDS.invest={label:'Investments',inL:'Invested',outL:'Withdrawn / sold',bal:'Investment value',types:[['Investment','in'],['Additional investment','in'],['Dividend / interest reinvested','in'],['Value increase','in'],['Sale / withdrawal','out'],['Value decrease','out'],['Fees','out'],['Opening balance','in']]};
+KINDS.spend={label:'Expenses',inL:'Expense',outL:'Refund / reversal',bal:'Total spent',types:[['Expense','in'],['Bill','in'],['Salary','in'],['Rent','in'],['Fuel','in'],['Purchase','in'],['Refund','out'],['Reversal','out'],['Opening balance','in']]};
+const ORDER=['bank','tmoney','expense','deposit','invest','spend'];
+const HOLD=['deposit','invest'];
+/* what a ledger shows in lists: balance for money accounts, this month's spending for expense heads */
+const shown=(a,s)=>a.kind==='spend'?s.ins-s.outs:s.close;
 const FUNDS=['bank','tmoney','expense'];
 const isVoid=t=>/^(Cancelled|Bounced)$/.test(t.chqStatus||'');
 const tin=t=>isVoid(t)?0:(+t.inA||0), tout=t=>isVoid(t)?0:(+t.outA||0);
 const normSt=v=>{v=String(v||'');return /bounc|return|dishon/i.test(v)?'Bounced':/cancel|void/i.test(v)?'Cancelled':/clear|paid|honou?r|pass/i.test(v)?'Cleared':/issu|pend|uncl|out/i.test(v)?'Issued':''};
 /* balance colour: money you hold is green, money you owe is red */
-const balCls=(kind,v)=>Math.abs(v)<0.005?'':(kind==='creditor'?(v>0?'owe':'ex'):(v<0?'owe':'ex'));
+const balCls=(kind,v)=>Math.abs(v)<0.005?'':(kind==='spend'?(v>0?'owe':'ex'):kind==='creditor'?(v>0?'owe':'ex'):(v<0?'owe':'ex'));
 
 /* ---------- theme (this device only) ---------- */
 let UI={theme:''};try{UI=Object.assign(UI,JSON.parse(localStorage.getItem('ab-ui'))||{})}catch(e){}
@@ -447,7 +453,7 @@ const okAcc=id=>{const a=S.acc.get(id);return !!(a&&KINDS[a.kind])};
 const allAcc=()=>[...S.acc.values()].filter(a=>KINDS[a.kind]);
 const accsOf=k=>[...S.acc.values()].filter(a=>a.kind===k).sort((a,b)=>a.name.localeCompare(b.name));
 /* green row = money coming into a bank / T-Money / cash account */
-const rowKind=(kind,t)=>isVoid(t)?'ret':(kind==='creditor'?(t.outA>0?'pay':''):(t.inA>0?'pay':''));
+const rowKind=(kind,t)=>isVoid(t)?'ret':((kind==='creditor'||kind==='spend')?(t.outA>0?'pay':''):(t.inA>0?'pay':''));
 
 /* ---------- navigation ---------- */
 let sel=null,entryOpen=false,editId=null,flashId=null,lastSel=null;
@@ -483,26 +489,30 @@ function render(){
 /* ---------- dashboard ---------- */
 function renderDash(){
   const accs=allAcc(),st=new Map(accs.map(a=>[a.id,stats(a,month)]));
-  const tot={bank:0,tmoney:0,expense:0},cnt={bank:0,tmoney:0,expense:0};
-  for(const a of accs){tot[a.kind]+=st.get(a.id).close;cnt[a.kind]++}
-  const net=tot.bank+tot.tmoney+tot.expense;
-  $('stats').innerHTML=[['bank','Bank balance'],['tmoney','T-Money'],['expense','Cash in hand']].map(([k,l])=>`<div class="card stat"><span>${l}</span><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><small>${cnt[k]} account${cnt[k]===1?'':'s'}</small></div>`).join('')
-    +`<div class="card stat net"><span>Total funds</span><b>${money(net)}</b><small>at end of ${esc(monthName(month))}</small></div>`;
+  const tot={},cnt={};for(const k of ORDER){tot[k]=0;cnt[k]=0}
+  for(const a of accs){tot[a.kind]+=shown(a,st.get(a.id));cnt[a.kind]++}
+  const net=tot.bank+tot.tmoney+tot.expense,assets=net+tot.deposit+tot.invest;
+  const tile=(k,l)=>`<div class="card stat"><span>${l}</span><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><small>${cnt[k]} account${cnt[k]===1?'':'s'}</small></div>`;
+  $('stats').innerHTML=tile('bank','Bank balance')+tile('tmoney','T-Money')+tile('expense','Cash in hand')
+    +`<div class="card stat net"><span>Total funds</span><b>${money(net)}</b><small>bank + T-Money + cash</small></div>`
+    +tile('deposit','Deposits')+tile('invest','Investments')
+    +`<div class="card stat net"><span>Total assets</span><b>${money(assets)}</b><small>funds + deposits + investments</small></div>`
+    +`<div class="card stat"><span>Expenses · ${esc(monthName(month))}</span><b class="${balCls('spend',tot.spend)}">${money(tot.spend)}</b><small>${cnt.spend} expense head${cnt.spend===1?'':'s'}</small></div>`;
   if(!accs.length){
-    $('dashBody').innerHTML=S.ready?`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or add your first bank, T-Money or cash account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`:'';
+    $('dashBody').innerHTML=S.ready?`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or add your first bank, T-Money, cash, deposit, investment or expense account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`:'';
     return;
   }
   $('dashBody').innerHTML=ORDER.map(k=>{const K=KINDS[k],list=accsOf(k);if(!list.length)return '';
-    return `<div class="grph"><h3>${K.label}</h3><span style="display:flex;gap:12px;align-items:center"><b class="${balCls(k,tot[k])}">${money(tot[k])}</b><button data-new="${k}" style="padding:4px 10px;font-size:13px;min-height:0">＋ Add</button></span></div><div class="acards">`+list.map(a=>{const s=st.get(a.id);
-      return `<button class="acard k-${k}" data-id="${esc(a.id)}"><span class="lb">${esc(K.bal)}</span><span class="nm">${esc(a.name)}</span><span class="amt ${balCls(k,s.close)}">${money(s.close)}</span><span class="mv"><span>${esc(K.inL)} ${money(s.ins)}</span><span>${esc(K.outL)} ${money(s.outs)}</span></span></button>`}).join('')+'</div>'}).join('');
+    return `<div class="grph"><h3>${K.label}</h3><span style="display:flex;gap:12px;align-items:center"><b class="${balCls(k,tot[k])}">${k==='spend'?'This month ':''}${money(tot[k])}</b><button data-new="${k}" style="padding:4px 10px;font-size:13px;min-height:0">＋ Add</button></span></div><div class="acards">`+list.map(a=>{const s=st.get(a.id);
+      return `<button class="acard k-${k}" data-id="${esc(a.id)}"><span class="lb">${k==='spend'?'Spent in '+esc(monthName(month)):esc(K.bal)}</span><span class="nm">${esc(a.name)}</span><span class="amt ${balCls(k,shown(a,s))}">${money(shown(a,s))}</span><span class="mv">${k==='spend'?`<span>Total to date ${money(s.close)}</span>`:`<span>${esc(K.inL)} ${money(s.ins)}</span><span>${esc(K.outL)} ${money(s.outs)}</span>`}</span></button>`}).join('')+'</div>'}).join('');
 }
 
 /* ---------- accounts list (left) ---------- */
 function renderList(active){
   const q=$('listSearch').value.trim().toLowerCase();
   const html=ORDER.map(k=>{const list=accsOf(k).filter(a=>!q||(a.name+' '+(a.note||'')).toLowerCase().includes(q));if(!list.length)return '';
-    let tot=0;const items=list.map(a=>{const c=stats(a,month).close;tot+=c;return `<div class="item${a.id===active?' on':''}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
-    return `<div class="gh"><span>${KINDS[k].label}</span><span class="${balCls(k,tot)}">${money(tot)}</span></div>`+items}).join('');
+    let tot=0;const items=list.map(a=>{const c=shown(a,stats(a,month));tot+=c;return `<div class="item${a.id===active?' on':''}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
+    return `<div class="gh"><span>${KINDS[k].label}${k==='spend'?' · this month':''}</span><span class="${balCls(k,tot)}">${money(tot)}</span></div>`+items}).join('');
   $('accList').innerHTML=html||`<div class="empty-state" style="padding:20px 8px">${allAcc().length?'No account matches.':'<b>No accounts yet</b>Tap “＋ New account” above to create one.'}</div>`;
 }
 
@@ -619,7 +629,7 @@ function openAcc(a,kind){editAcc=a||null;
   $('accName').value=a?.name||'';$('accKind').value=a?.kind||kind||'bank';$('accOpen').value=a?.open?String(a.open):'';$('accNote').value=a?.note||'';
   $('accErr').textContent='';accHint();$('ovAcc').classList.add('on');$('accName').focus()}
 $('accDel').onclick=async()=>{if(!editAcc)return;$('ovAcc').classList.remove('on');await deleteAcc(editAcc)};
-function accHint(){$('accHint').textContent={bank:'Opening balance = money in the bank before your first entry.',tmoney:'Opening balance = T-Money balance before your first entry.',expense:'Opening balance = cash in hand before your first entry.'}[$('accKind').value]}
+function accHint(){$('accHint').textContent={bank:'Opening balance = money in the bank before your first entry.',tmoney:'Opening balance = T-Money balance before your first entry.',expense:'Opening balance = cash in hand before your first entry.',deposit:'Opening balance = amount already on deposit before your first entry.',invest:'Opening balance = value of the investment before your first entry.',spend:'An expense head such as Rent, Fuel or Salaries. Opening balance = amount already spent before your first entry (usually 0).'}[$('accKind').value]}
 $('accKind').onchange=accHint;
 $('accCancel').onclick=()=>$('ovAcc').classList.remove('on');
 $('fAcc').onsubmit=async e=>{e.preventDefault();const name=$('accName').value.trim();if(!name){$('accErr').textContent='Give the account a name.';return}
@@ -636,14 +646,20 @@ function renderFunds(){
   $('fAsOf').textContent='As at end of '+monthName(month);
   const accs=allAcc(),st=new Map(accs.map(a=>[a.id,stats(a,month)]));
   const sum=k=>accsOf(k).reduce((t,a)=>t+st.get(a.id).close,0);
-  const avail=FUNDS.reduce((t,k)=>t+sum(k),0),net=avail;
+  const avail=FUNDS.reduce((t,k)=>t+sum(k),0),hold=HOLD.reduce((t,k)=>t+sum(k),0),net=avail+hold;
+  const spent=accsOf('spend').reduce((t,a)=>t+shown(a,st.get(a.id)),0);
   $('fNet').textContent=money(net);$('fNet').className=net<0?'owe':'';
-  $('fMinis').innerHTML=[['Bank',sum('bank')],['T-Money',sum('tmoney')],['Cash in hand',sum('expense')],['Total funds',avail]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
+  $('fMinis').innerHTML=[['Bank',sum('bank')],['T-Money',sum('tmoney')],['Cash in hand',sum('expense')],['Total funds',avail],['Deposits',sum('deposit')],['Investments',sum('invest')],['Expenses this month',spent]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
   const base=FUNDS.reduce((t,k)=>t+accsOf(k).reduce((u,a)=>u+Math.max(0,st.get(a.id).close),0),0)||1;
   const row=(a,share)=>{const v=st.get(a.id).close;return `<tr data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td>${esc(KINDS[a.kind].label)}</td><td>${share?`<div class="sharebar"><i style="width:${(Math.max(0,v)/base*100).toFixed(1)}%"></i></div>`:''}</td><td class="r ${balCls(a.kind,v)}">${money(v)}</td></tr>`};
   let h='<thead><tr><th>Account</th><th>Type</th><th>Share of funds</th><th class="r">Balance</th></tr></thead><tbody>';
   for(const k of FUNDS){const g=accsOf(k);if(!g.length)continue;h+=`<tr class="grp"><td colspan="3">${KINDS[k].label}</td><td class="r">${money(sum(k))}</td></tr>`+g.map(a=>row(a,true)).join('')}
-  h+=`<tr class="netrow"><td colspan="3">Total funds</td><td class="r">${money(avail)}</td></tr></tbody>`;
+  h+=`<tr class="subtot"><td colspan="3">Total funds (bank + T-Money + cash)</td><td class="r">${money(avail)}</td></tr>`;
+  for(const k of HOLD){const g=accsOf(k);if(!g.length)continue;h+=`<tr class="grp"><td colspan="3">${KINDS[k].label}</td><td class="r">${money(sum(k))}</td></tr>`+g.map(a=>row(a,false)).join('')}
+  h+=`<tr class="netrow"><td colspan="3">Total assets</td><td class="r">${money(net)}</td></tr>`;
+  const sp=accsOf('spend');
+  if(sp.length)h+=`<tr class="grp"><td colspan="3">Expenses in ${esc(monthName(month))} (not part of the totals)</td><td class="r owe">${money(spent)}</td></tr>`+sp.map(a=>{const v=shown(a,st.get(a.id));return `<tr data-go="${esc(a.id)}"><td>${esc(a.name)}</td><td>Expense</td><td></td><td class="r ${balCls('spend',v)}">${money(v)}</td></tr>`}).join('');
+  h+='</tbody>';
   $('fTable').innerHTML=h;
   const pend=chequeList().filter(t=>(t.chqStatus||'Issued')==='Issued'&&t.date<=endOf(month));
   const pAmt=pend.reduce((u,t)=>u+(+t.outA||0)-(+t.inA||0),0);
@@ -827,7 +843,10 @@ async function downloadExcel(){
   const fr=[];const sum=k=>accsOf(k).reduce((t,a)=>t+stats(a,month).close,0);
   for(const k of FUNDS){const g=accsOf(k);if(!g.length)continue;fr.push({kind:'head',v:[KINDS[k].label,'',sum(k)]});g.forEach(a=>fr.push({kind:'white',v:['   '+a.name,KINDS[k].label,stats(a,month).close]}))}
   const avail=FUNDS.reduce((t,k)=>t+sum(k),0);
-  fr.push({kind:'pay',v:['Total funds','',avail]});
+  fr.push({kind:'pay',v:['Total funds (bank + T-Money + cash)','',avail]});
+  let hold=0;for(const k of HOLD){const g=accsOf(k);if(!g.length)continue;hold+=sum(k);fr.push({kind:'head',v:[KINDS[k].label,'',sum(k)]});g.forEach(a=>fr.push({kind:'white',v:['   '+a.name,KINDS[k].label,stats(a,month).close]}))}
+  fr.push({kind:'pay',v:['Total assets','',avail+hold]});
+  const sp=accsOf('spend');if(sp.length){let t=0;const rows=sp.map(a=>{const st=stats(a,month),v=st.ins-st.outs;t+=v;return {kind:'white',v:['   '+a.name,'Expense',v]}});fr.push({kind:'yel',v:['Expenses in '+monthName(month)+' (not part of totals)','',t]});fr.push(...rows)}
   xlTable(wb,'Funds position',[['Funds position at end of '+monthName(month),40,null,'left'],['Type',16,null,'center'],['Balance',20,BF,'right']],fr,null,3);
   // cheque book
   const cr=chequeList().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>{const st=t.chqStatus||'Issued';return {kind:st==='Cleared'?'pay':isVoid(t)?'yel':'white',v:[t.chqNo,xlDate(t.date),S.acc.get(t.acc).name,t.desc||t.type,t.bill||'',(+t.outA||0)||(+t.inA||0),st]}});
@@ -841,11 +860,13 @@ async function downloadExcel(){
 /* ---------- sample data ---------- */
 async function sample(){
   const m=month,d=n=>m+'-'+pad(n);
-  const A=[['Main bank account','bank',850000,'Current account'],['Office petty cash','expense',50000,'Local expenses'],['T-Money wallet','tmoney',75000,'Mobile money']].map(([name,kind,open,note])=>({id:uid('a'),created:Date.now(),name,kind,open,note}));
+  const A=[['Main bank account','bank',850000,'Current account'],['Office petty cash','expense',50000,'Local expenses'],['T-Money wallet','tmoney',75000,'Mobile money'],['Fixed deposit 12 months','deposit',2000000,'4.5% a year'],['Treasury bonds','invest',1500000,'Government bonds'],['Office rent','spend',0,''],['Fuel & transport','spend',0,'']].map(([name,kind,open,note])=>({id:uid('a'),created:Date.now(),name,kind,open,note}));
   await putMany('accounts',A);
-  const T=[[0,2,'Deposit','DEP-114','Customer receipts','Cash at counter',420000,0],[0,5,'Cheque payment','INV-2231','Bonne Mère Supplies','',0,120000,'004512','Cleared'],[0,9,'Bank charges','','Monthly fees','Auto debit',0,3500],[0,14,'Transfer out','','Top-up petty cash','Transfer ref 88213',0,60000],[0,21,'Cheque payment','AH-0912','Atlantic Hardware','',0,50000,'004513','Issued'],[0,23,'Cheque deposit','','Customer cheque','Ecobank',75000,0,'118734','Cleared'],
+  const T=[[0,2,'Deposit','DEP-114','Customer receipts','Cash at counter',420000,0],[0,5,'Cheque payment','INV-2231','Bonne Mère Supplies','',0,120000,'004512','Cleared'],[0,9,'Bank charges','','Monthly fees','Auto debit',0,3500],[0,10,'Transfer out','','To Treasury bonds','Transfer ref 90211',0,500000],[0,14,'Transfer out','','Top-up petty cash','Transfer ref 88213',0,60000],[0,21,'Cheque payment','AH-0912','Atlantic Hardware','',0,50000,'004513','Issued'],[0,23,'Cheque deposit','','Customer cheque','Ecobank',75000,0,'118734','Cleared'],
     [2,6,'Received','','Customer payment','T-Money ref 7781',45000,0],[2,11,'Bill payment','NET-12','Internet bill','T-Money',0,12500],[2,16,'Cheque payment','RNT-01','Office rent','',0,30000,'T-00021','Issued'],
-    [1,14,'Cash received','','From bank','Transfer ref 88213',60000,0],[1,15,'Expense','R-031','Fuel for delivery','Cash',0,18000],[1,17,'Bill payment','CEET-12','Electricity bill','Cash',0,27500],[1,22,'Expense','R-034','Water and cleaning','Cash',0,6200]];
+    [1,14,'Cash received','','From bank','Transfer ref 88213',60000,0],[1,15,'Expense','R-031','Fuel for delivery','Cash',0,18000],[1,17,'Bill payment','CEET-12','Electricity bill','Cash',0,27500],[1,22,'Expense','R-034','Water and cleaning','Cash',0,6200],
+    [3,28,'Interest credited','','Monthly interest','Ecobank',7500,0],[4,10,'Additional investment','','Bond purchase','From main bank',500000,0],
+    [5,5,'Rent','RNT-01','December rent','T-Money cheque T-00021',30000,0],[6,15,'Fuel','R-031','Delivery van','Cash',18000,0],[6,25,'Fuel','R-040','Generator','Cash',12000,0]];
   let s=Date.now();await putMany('txns',T.map(([ai,day,type,bill,desc,pay,inA,outA,chqNo,chqStatus])=>({id:uid('t'),seq:s++,acc:A[ai].id,date:d(day),type,bill,desc,pay,inA,outA,chqNo:chqNo||'',chqStatus:chqStatus||'',src:'sample'})));
   render();toast('Sample data added','ok');
 }
