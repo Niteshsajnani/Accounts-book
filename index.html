@@ -167,6 +167,11 @@ select.stsel{width:auto;padding:5px 28px 5px 10px;font-size:13px}
 .hint{font-size:13px;color:var(--mut);margin:8px 0 0}
 .prev{margin-top:14px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .bar{height:8px;background:var(--row);border-radius:4px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+#cbBody .cbsum{margin:12px 0 0;font-size:14px;line-height:1.5}
+.okc{color:var(--payInk);font-weight:700}.bad{color:var(--warn);font-weight:700}
+#cbCats input,#cbCats select{padding:5px 8px;font-size:13px;min-height:0}
+#cbCats td,#cbDays td{white-space:nowrap}
+#cbCats tr.xfer td{background:var(--retBg)}
 fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0 0}
 legend{font-size:12px;font-weight:700;padding:0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:30000;width:min(460px,92vw);pointer-events:none}
@@ -327,6 +332,26 @@ main{padding:12px}
 <div class="ov" id="ovImp"><div class="box wide">
   <h3>Import from Excel</h3>
   <label for="impFile">Excel or CSV file</label><input type="file" id="impFile" accept=".xlsx,.xls,.xlsm,.csv,.ods">
+  <p class="hint">Daily cash books (one sheet per day, receipts on the left and expenses under “BY … EXP” headings on the right) are recognised automatically.</p>
+  <div id="cbBody" hidden>
+    <p class="cbsum" id="cbSum"></p>
+    <fieldset><legend>Cash book goes into</legend>
+      <div class="grid">
+        <div><label for="cbAcc">Cash account</label><select id="cbAcc"></select></div>
+        <div id="cbNewL"><label for="cbNew">New cash account name</label><input id="cbNew"></div>
+        <div><label for="cbPrefix">Expense heads</label><select id="cbPrefix"><option value="">Shared with other cash books (e.g. Fuel)</option><option value="1">Separate for this cash book (e.g. Kara warehouse – Fuel)</option></select></div>
+      </div>
+      <p class="hint" id="cbOpenHint"></p>
+    </fieldset>
+    <fieldset><legend>Expense heads found, category wise</legend>
+      <div class="prev" style="margin-top:0"><table id="cbCats"></table></div>
+      <p class="hint">Each heading becomes an expense ledger. Type the same name on two rows to merge them. Choose “Transfer” for money moved to a bank or T-Money: it leaves the cash book but is not counted as an expense.</p>
+    </fieldset>
+    <fieldset><legend>Day by day check against your closing balances</legend>
+      <div class="prev" style="margin-top:0"><table id="cbDays"></table></div>
+    </fieldset>
+    <p class="hint"><a href="#" id="cbAsTable">Import this file as a plain table instead</a></p>
+  </div>
   <div id="impBody" hidden>
     <div class="grid" style="margin-top:12px">
       <div><label for="impSheet">Sheet</label><select id="impSheet"></select></div>
@@ -375,7 +400,7 @@ const endOf=m=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo,0);r
 const KINDS={
  bank:{label:'Bank book',inL:'Deposit',outL:'Withdrawal',bal:'Bank balance',types:[['Deposit','in'],['Cash deposit','in'],['Cheque deposit','in'],['Transfer in','in'],['Withdrawal','out'],['Cheque payment','out'],['Bill payment','out'],['Transfer out','out'],['Bank charges','out'],['Opening balance','in']]},
  tmoney:{label:'T-Money',inL:'Received',outL:'Paid out',bal:'T-Money balance',types:[['Cash in','in'],['Received','in'],['Transfer in','in'],['Cheque deposit','in'],['Payment','out'],['Cheque payment','out'],['Bill payment','out'],['Cash out','out'],['Transfer out','out'],['Fees','out'],['Opening balance','in']]},
- expense:{label:'Cash',inL:'Cash received',outL:'Spent',bal:'Cash in hand',types:[['Cash received','in'],['Refund','in'],['Expense','out'],['Bill payment','out'],['Purchase','out'],['Opening balance','in']]}
+ expense:{label:'Cash',inL:'Cash received',outL:'Spent',bal:'Cash in hand',types:[['Cash received','in'],['Transfer in','in'],['Refund','in'],['Expense','out'],['Bank deposit','out'],['Received in bank','out'],['Transfer out','out'],['Bill payment','out'],['Purchase','out'],['Opening balance','in']]}
 };
 KINDS.deposit={label:'Deposits',inL:'Deposited',outL:'Withdrawn',bal:'Deposit balance',types:[['Deposit placed','in'],['Top-up','in'],['Interest credited','in'],['Withdrawal','out'],['Matured / closed','out'],['Penalty / fees','out'],['Opening balance','in']]};
 KINDS.invest={label:'Investments',inL:'Invested',outL:'Withdrawn / sold',bal:'Investment value',types:[['Investment','in'],['Additional investment','in'],['Dividend / interest reinvested','in'],['Value increase','in'],['Sale / withdrawal','out'],['Value decrease','out'],['Fees','out'],['Opening balance','in']]};
@@ -703,6 +728,10 @@ $('impFile').onchange=async()=>{
   try{WB=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});}catch(e){$('impErr').textContent='Could not read that file: '+e.message;return}
   $('impSheet').innerHTML=WB.SheetNames.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');
   $('impNew').value=f.name.replace(/\.[^.]+$/,'');
+  CB=null;cbMap={};$('cbNew').dataset.edited='';$('cbAcc').innerHTML='';
+  try{const res=cbRead(WB,f.name);if(res.days.length&&res.days.length>=Math.ceil(WB.SheetNames.length/3)){CB=res;CB.file=f.name}}catch(e){CB=null}
+  if(CB){$('impBody').hidden=true;$('cbBody').hidden=false;$('impBar').hidden=true;renderCB();return}
+  $('cbBody').hidden=true;$('impGo').textContent='Import rows';
   loadSheet();$('impBody').hidden=false;
 };
 function loadSheet(){
@@ -765,10 +794,11 @@ function openImport(){
   $('impAcc').innerHTML=allAcc().sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${KINDS[a.kind].label})</option>`).join('');
   if(sel&&okAcc(sel)&&pageOf(route)==='pAcc')$('impAcc').value=sel;
   $('impMode').value=allAcc().length?'existing':'new';impTarget();$('impErr').textContent='';$('impBar').hidden=true;
-  if(WB)preview();$('ovImp').classList.add('on');
+  if(CB)renderCB();else if(WB)preview();$('ovImp').classList.add('on');
 }
 $('impCancel').onclick=()=>$('ovImp').classList.remove('on');
 $('impGo').onclick=async()=>{
+  if(CB){await cbImport();return}
   const list=mapRows(),m=$('impMode').value;if(!list.length)return;
   $('impGo').disabled=true;$('impBar').hidden=false;const bar=$('impBar').firstChild;
   try{
@@ -787,6 +817,194 @@ $('impGo').onclick=async()=>{
     setTimeout(()=>{$('ovImp').classList.remove('on');$('impFile').value='';WB=null;$('impBody').hidden=true;$('impCount').textContent='';if(m==='column')go('accounts');else{sel=first.id;lastSel=null;go('a-'+first.id)}},500);
   }catch(err){$('impErr').textContent='Import stopped: '+(err.message||err);$('impGo').disabled=false;toast('Import stopped.','err')}
 };
+
+/* ---------- daily cash book reader (one sheet per day) ---------- */
+const CB_MON={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12,JANV:1,FEV:2,MARS:3,AVR:4,MAI:5,JUIN:6,JUIL:7,AOUT:8,SEPT:9,NOVE:11};
+const cbTxt=c=>c==null?'':String(c).replace(/\s+/g,' ').trim();
+const cbNum=c=>{if(typeof c==='number'&&isFinite(c))return c;if(typeof c==='string'&&/^\s*-?[\d\s.,]+\s*$/.test(c)&&/\d/.test(c)){const n=parseFloat(c.replace(/[\s,]/g,''));return isFinite(n)?n:null}return null};
+const CB_FIX={REFESHMENT:'REFRESHMENT',ENTRAIRTAINMENT:'ENTERTAINMENT',ENTERTAIMENT:'ENTERTAINMENT',OBLIGATIONE:'OBLIGATION',VECHILE:'VEHICLE',VEHILCE:'VEHICLE',VEHCILE:'VEHICLE',ACCOMOTATION:'ACCOMMODATION',ACCOMODATION:'ACCOMMODATION',COMMISION:'COMMISSION',REPAIRATION:'REPAIRS',REPARATION:'REPAIRS',CUSTOM:'CUSTOMS',TMONEY:'T-MONEY',PETROL:'FUEL',RECHAGRE:'RECHARGE',RECHARCHE:'RECHARGE',PERSNOL:'PERSONAL',PERSONEL:'PERSONAL',PERSONNAL:'PERSONAL',RECRESHMENT:'REFRESHMENT',REFRESHEMENT:'REFRESHMENT',WEARHOUSE:'WAREHOUSE',WHAREHOUSE:'WAREHOUSE',VEHICULE:'VEHICLE',DIVYASNH:'DIVYANSH',TRASNPORT:'TRANSPORT',TRANSPRORT:'TRANSPORT',LABOUR:'LABOR'};
+const CB_SMALL=new Set(['OF','AND','FOR','TO','IN','THE','DE','ET']);
+function cbCat(d){
+  let s=' '+cbTxt(d).toUpperCase()+' ';
+  s=s.replace(/\(.*?\)/g,' ').replace(/\(.*$/,' ').replace(/^\s*BY\s+/,' ').replace(/\bA\s*\/\s*C\b/g,' ').replace(/\bEXP(ENSES?|ENCES?)?\b\.?/g,' ').replace(/[.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+  s=s.replace(/\b(DETAILS?|ALREADY|DEDUCT|NOTE|ATTACH(ED)?)\b.*$/,' ').replace(/[()]/g,' ').replace(/\s+/g,' ').trim();
+  s=s.split(' ').map(w=>CB_FIX[w]||w).join(' ').replace(/\bT MONEY\b/g,'T-MONEY').replace(/ AND /g,' & ');
+  if(!s)return 'Other';
+  return s.split(' ').map(w=>w==='T-MONEY'?'T-Money':w).map((w,i)=>w==='T-Money'?w:i>0&&CB_SMALL.has(w)?w.toLowerCase():(w.length<=3&&/^[A-Z]+$/.test(w)&&!['TAX','OIL','GAS','CAR','NEW','AMT','DAY','KEY','VAN','BOX','ADV'].includes(w))?w:w.charAt(0)+w.slice(1).toLowerCase()).join(' ');
+}
+function cbDate(title,sheetName,fileName,fallbackYear){
+  const pad=n=>String(n).padStart(2,'0');
+  const yearIn=s=>{const m=String(s||'').match(/\b(20\d\d)\b/);return m?+m[1]:null};
+  let y=yearIn(title)||null,mo=null,d=null,m;
+  const tryText=s=>{s=String(s||'').toUpperCase();
+    m=s.match(/(\d{1,2})(?:ST|ND|RD|TH)?[\s\-\/.]*([A-Z]{3,9})\.?(?:[\s\-\/.,]*(\d{2,4}))?/);
+    while(m){const key=Object.keys(CB_MON).find(k=>m[2].startsWith(k));if(key){d=+m[1];mo=CB_MON[key];if(m[3])y=y||(m[3].length===2?2000+ +m[3]:+m[3]);return true}
+      s=s.slice(m.index+m[0].length);m=s.match(/(\d{1,2})(?:ST|ND|RD|TH)?[\s\-\/.]*([A-Z]{3,9})\.?(?:[\s\-\/.,]*(\d{2,4}))?/)}
+    return false};
+  const tryNum=s=>{m=String(s||'').match(/^\s*(\d{1,2})[\-\/.](\d{1,2})[\-\/.](\d{2,4})\s*$/);if(m){d=+m[1];mo=+m[2];y=y||(m[3].length===2?2000+ +m[3]:+m[3]);return true}return false};
+  if(!tryText(title))if(!tryNum(sheetName))tryText(sheetName);
+  if(!tryNum(sheetName)&&false){}
+  if(!d||!mo||mo>12||d>31)return null;
+  y=y||yearIn(sheetName)||yearIn(fileName)||fallbackYear;
+  return y+'-'+pad(mo)+'-'+pad(d);
+}
+/* sheets: [{name, rows:[[...]]}] -> {days:[...], skipped:[names]} */
+function parseCashBook(fileName,sheets,fallbackYear){
+  const days=[],skipped=[];
+  for(const sh of sheets){
+    const R=sh.rows||[];
+    let openRow=-1;
+    for(let i=0;i<Math.min(R.length,8);i++){const r=R[i]||[];if(/^OPENING/i.test(cbTxt(r[0]))||/^OPENING/i.test(cbTxt(r[1]))){openRow=i;break}}
+    if(openRow<0){skipped.push(sh.name);continue}
+    const title=(R.slice(0,openRow).map(r=>(r||[]).map(cbTxt).join(' ')).join(' '));
+    const date=cbDate(title,sh.name,fileName,fallbackYear);
+    if(!date){skipped.push(sh.name);continue}
+    const or=R[openRow];let opening=null;for(let c=1;c<=3;c++){const n=cbNum(or[c]);if(n!=null){opening=n;break}}
+    const day={sheet:sh.name,date,opening:opening||0,closingFile:null,receipts:[],expenses:[],outs:[]};
+    let cat=null,ended=false,leftDone=false,pend=null;
+    for(let i=openRow+1;i<R.length;i++){
+      const r=R[i]||[];const a=cbTxt(r[0]),b=cbTxt(r[1]),c=cbNum(r[2]),d=cbTxt(r[3]),e=cbNum(r[4]),f=cbNum(r[5]),inv=cbTxt(r[5]);
+      if(/BANK CREDIT ENTRIES|BANK DEBIT ENTRIES/i.test(a+' '+d))break;
+      /* ---- receipts (left) ---- */
+      if(!leftDone){
+        if(/^TOTAL/i.test(a)){leftDone=true}
+        else if(c!=null&&c>0&&(a||b)&&!/^(RECEIPT NO|PARTICULAR|OPENING)/i.test(a)){
+          let desc=b||a,no='';
+          if(/^FROM BRANCH$/i.test(a)&&!b){const nx=cbTxt((R[i+1]||[])[0]);if(nx)desc=nx}
+          if(b&&a&&(/\d/.test(a)||/\//.test(a)))no=a;
+          if(/^FROM BRANCH$/i.test(a))desc=desc.replace(/^TO\s+/i,'');
+          day.receipts.push({no,desc,amount:c});
+        }
+      }
+      /* ---- right side ---- */
+      if(!d)continue;
+      if(/^CLOSING/i.test(d)){day.closingFile=e!=null?e:f;ended=true;continue}
+      if(/^BALANCE/i.test(d)&&(f!=null||e!=null)){day.closingFile=f!=null?f:e;ended=true;continue}
+      if(/^TOTAL/i.test(d)){ended=true;continue}
+      if(ended)continue;
+      if(/^(EXPENSES|PARTICULAR)$/i.test(d))continue;
+      const amt=e!=null?e:null;
+      if(/RECEIVED IN|DEPOSITED IN|DEPOSIT IN|CASH GIVEN|GIVEN TO|TRANSFERRED TO|TRANSFER TO/i.test(d)&&!/^BY\s/i.test(d)){
+        const v=amt!=null?amt:f;
+        if(v!=null&&v>0)day.outs.push({desc:d,amount:v,type:/DEPOSIT/i.test(d)?'Bank deposit':/RECEIVED IN/i.test(d)?'Received in bank':'Transfer out'});
+        pend=null;continue;
+      }
+      if(/^BY\s/i.test(d)){cat=cbCat(d);pend=null;
+        if(amt!=null&&amt>0){const x={cat,desc:'',amount:amt,inv:inv&&cbNum(r[5])==null?inv:''};day.expenses.push(x);pend=x}
+        continue}
+      if(amt!=null&&amt>0){const x={cat:cat||'Other',desc:d,amount:amt,inv:inv&&cbNum(r[5])==null?inv:''};day.expenses.push(x);pend=null;continue}
+      if(pend&&!pend.desc&&amt==null){pend.desc=d;pend=null}
+    }
+    for(const x of day.expenses)if(!x.desc)x.desc=x.cat;
+    const sum=l=>l.reduce((t,x)=>t+x.amount,0);
+    day.inTot=sum(day.receipts);day.expTot=sum(day.expenses);day.outTot=sum(day.outs);
+    day.closing=Math.round((day.opening+day.inTot-day.expTot-day.outTot)*100)/100;
+    day.ok=day.closingFile==null?null:Math.abs(day.closing-day.closingFile)<0.5;
+    days.push(day);
+  }
+  days.sort((a,b)=>a.date.localeCompare(b.date)||0);
+  for(let i=1;i<days.length;i++)days[i].chain=Math.abs(days[i].opening-days[i-1].closing)<0.5;
+  return {days,skipped};
+}
+/* headings that move money elsewhere rather than spend it */
+const cbIsTransfer=cat=>{const u=' '+String(cat).toUpperCase()+' ';return !/CHARGE/.test(u)&&/\b(CORIS|ORA|ECO|NSIA|ORABANK|ECOBANK|UBA|BOA|SIB|BIA)\b|BANK ACCOUNT|TRANSFER|T-MONEY|MOBILE MONEY/.test(u)};
+
+/* ---------- daily cash book import ---------- */
+let CB=null,cbMap={};
+function cbHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function sheetRows(ws){
+  if(!ws||!ws['!ref'])return [];
+  const rg=XLSX.utils.decode_range(ws['!ref']);
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:true});
+  const pre=Array(rg.s.c).fill(null);
+  return Array.from({length:rg.s.r},()=>[]).concat(rows.map(r=>pre.concat(r)));
+}
+function cbRead(wb,fname){
+  const sheets=wb.SheetNames.map(n=>({name:n,rows:sheetRows(wb.Sheets[n])}));
+  return parseCashBook(fname,sheets,+month.slice(0,4));
+}
+function cbSuggestName(fname){
+  let n=String(fname).replace(/\.[^.]+$/,'').replace(/^[0-9a-f]{6,}[-_ ]/i,'').replace(/[_]+/g,' ');
+  n=n.replace(/^\s*cash\s*book\s*(of)?\s*/i,'').replace(/\b(for|of)?\s*(the\s*)?(january|february|march|april|may|june|july|august|september|october|november|december)\b.*$/i,'').replace(/\b(20\d\d)\b.*$/,'').trim();
+  n=n?n.charAt(0).toUpperCase()+n.slice(1):'Cash book';
+  return /cash/i.test(n)?n:n+' cash';
+}
+function cbBalanceBefore(acc,date){let b=+acc.open||0;for(const t of txOf(acc.id))if(t.date<date)b+=tin(t)-tout(t);return b}
+function renderCB(){
+  const D=CB.days,first=D[0],last=D[D.length-1],sum=k=>D.reduce((t,d)=>t+d[k],0);
+  const bad=D.filter(d=>d.ok===false),unk=D.filter(d=>d.ok===null);
+  $('cbSum').innerHTML=`<b>Daily cash book found:</b> ${D.length} day${D.length===1?'':'s'}, ${esc(fd(first.date))} to ${esc(fd(last.date))}. `
+    +`Opening <b>${money(first.opening)}</b> · receipts <b>${money(sum('inTot'))}</b> · expenses <b>${money(sum('expTot'))}</b> · other cash out <b>${money(sum('outTot'))}</b> · closing <b>${money(last.closing)}</b>. `
+    +(bad.length?`<span class="bad">${bad.length} day${bad.length===1?'':'s'} don't match the closing balance written in the file (see the check below).</span>`:`<span class="okc">✓ Every day matches the closing balance in your file.</span>`)
+    +(CB.skipped.length?` <span class="mut">Sheets skipped (not a day): ${esc(CB.skipped.join(', '))}.</span>`:'');
+  // account choice
+  const cur=$('cbAcc').value;
+  const opts=allAcc().filter(a=>a.kind==='expense').concat(allAcc().filter(a=>a.kind==='bank'||a.kind==='tmoney'));
+  $('cbAcc').innerHTML='<option value="__new">＋ New cash account</option>'+opts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${esc(KINDS[a.kind].label)})</option>`).join('');
+  if(!$('cbNew').dataset.edited)$('cbNew').value=cbSuggestName(CB.file);
+  const match=opts.find(a=>a.name.trim().toLowerCase()===$('cbNew').value.trim().toLowerCase());
+  $('cbAcc').value=(cur&&[...$('cbAcc').options].some(o=>o.value===cur))?cur:(match?match.id:'__new');
+  cbHint();
+  // categories
+  const cats={};for(const d of D)for(const x of d.expenses){const c=cats[x.cat]||(cats[x.cat]={n:0,amt:0});c.n++;c.amt+=x.amount}
+  for(const k of Object.keys(cats))if(!cbMap[k])cbMap[k]={name:k,mode:cbIsTransfer(k)?'xfer':'exp'};
+  const keys=Object.keys(cats).sort((a,b)=>cats[b].amt-cats[a].amt);
+  $('cbCats').innerHTML=`<thead><tr><th>Heading in the cash book</th><th class="r">Lines</th><th class="r">Amount</th><th>Import as</th><th>Expense ledger name</th></tr></thead><tbody>`+
+    keys.map(k=>`<tr class="${cbMap[k].mode==='xfer'?'xfer':''}"><td>${esc(k)}</td><td class="r">${cats[k].n}</td><td class="r">${money(cats[k].amt)}</td><td><select data-cat="${esc(k)}" data-f="mode"><option value="exp"${cbMap[k].mode==='exp'?' selected':''}>Expense</option><option value="xfer"${cbMap[k].mode==='xfer'?' selected':''}>Transfer</option></select></td><td><input data-cat="${esc(k)}" data-f="name" value="${esc(cbMap[k].name)}"${cbMap[k].mode==='xfer'?' disabled':''}></td></tr>`).join('')+'</tbody>';
+  // days
+  $('cbDays').innerHTML=`<thead><tr><th>Date</th><th class="r">Opening</th><th class="r">Receipts</th><th class="r">Expenses</th><th class="r">Other out</th><th class="r">Closing</th><th class="r">In file</th><th></th></tr></thead><tbody>`+
+    D.map(d=>`<tr><td>${esc(fd(d.date))}</td><td class="r">${money(d.opening)}</td><td class="r">${money(d.inTot)}</td><td class="r">${money(d.expTot)}</td><td class="r">${money(d.outTot)}</td><td class="r"><b>${money(d.closing)}</b></td><td class="r">${d.closingFile==null?'—':money(d.closingFile)}</td><td>${d.ok===null?'':d.ok?'<span class="okc">✓</span>':'<span class="bad">≠</span>'}${d.chain===false?' <span class="bad" title="Opening does not match the previous day\'s closing">opening ≠ previous closing</span>':''}</td></tr>`).join('')+'</tbody>';
+  const n=D.reduce((t,d)=>t+d.receipts.length+d.expenses.length+d.outs.length,0);
+  $('impCount').textContent=`${n} cash entries over ${D.length} days, ${new Set(keys.filter(k=>cbMap[k].mode==='exp').map(k=>cbMap[k].name.trim().toLowerCase())).size} expense ledgers`;
+  $('impGo').textContent='Import cash book';$('impGo').disabled=!n;
+}
+function cbHint(){
+  const v=$('cbAcc').value,first=CB.days[0];$('cbNewL').hidden=v!=='__new';
+  if(v==='__new'){$('cbOpenHint').textContent=`A new cash account will be created with an opening balance of ${money(first.opening)} (the opening on ${fd(first.date)}).`;return}
+  const a=S.acc.get(v),has=txOf(v).length;
+  if(!has){$('cbOpenHint').textContent=`This account has no entries yet, so its opening balance will be set to ${money(first.opening)}.`;return}
+  const b=cbBalanceBefore(a,first.date),diff=Math.round((first.opening-b)*100)/100;
+  $('cbOpenHint').innerHTML=Math.abs(diff)<0.5?`<span class="okc">✓</span> The account's balance before ${esc(fd(first.date))} (${money(b)}) matches the cash book's opening.`
+    :`<span class="bad">Check:</span> the account's balance before ${esc(fd(first.date))} is ${money(b)}, but the cash book opens with ${money(first.opening)} (difference ${money(diff)}). The entries will still be added; you may want to adjust the opening balance with Edit account afterwards.`;
+}
+$('cbAcc').onchange=cbHint;
+$('cbNew').oninput=()=>{$('cbNew').dataset.edited='1'};
+$('cbCats').onchange=e=>{const el=e.target.closest('[data-cat]');if(!el)return;cbMap[el.dataset.cat][el.dataset.f]=el.value;if(el.dataset.f==='mode')renderCB()};
+$('cbCats').oninput=e=>{const el=e.target.closest('input[data-cat]');if(el)cbMap[el.dataset.cat].name=el.value};
+$('cbAsTable').onclick=e=>{e.preventDefault();CB=null;$('cbBody').hidden=true;$('impBody').hidden=false;$('impGo').textContent='Import rows';loadSheet()};
+async function cbImport(){
+  const D=CB.days,first=D[0];$('impErr').textContent='';
+  let acc;
+  if($('cbAcc').value==='__new'){const name=$('cbNew').value.trim()||cbSuggestName(CB.file);
+    acc=allAcc().find(a=>a.kind==='expense'&&a.name.trim().toLowerCase()===name.toLowerCase())||null;
+    if(!acc)acc={id:uid('a'),created:Date.now(),name,kind:'expense',open:first.opening,note:'Imported cash book'};}
+  else acc={...S.acc.get($('cbAcc').value)};
+  if(!txOf(acc.id).length)acc.open=first.opening;
+  const prefix=$('cbPrefix').value?acc.name.replace(/\s+cash$/i,'')+' – ':'';
+  const heads=new Map(accsOf('spend').map(a=>[a.name.trim().toLowerCase(),a]));const newAccs=[acc];
+  const headFor=cat=>{const nm=(prefix+(cbMap[cat].name||cat).trim()).trim();const k=nm.toLowerCase();if(heads.has(k))return heads.get(k);
+    const h={id:uid('a'),created:Date.now(),name:nm,kind:'spend',open:0,note:'From cash book'};heads.set(k,h);newAccs.push(h);return h};
+  const tx=[];
+  for(const d of D){let o=0;const base=Number(d.date.replace(/-/g,''))*10000,key=acc.id+'|'+d.date+'|'+d.sheet+'|';
+    d.receipts.forEach((x,i)=>tx.push({id:'cb'+cbHash(key+'r'+i),seq:base+(o++),acc:acc.id,date:d.date,type:'Cash received',bill:x.no,desc:x.desc,pay:'',inA:x.amount,outA:0,src:'cashbook'}));
+    d.expenses.forEach((x,i)=>{const m=cbMap[x.cat];
+      if(m.mode==='xfer'){tx.push({id:'cb'+cbHash(key+'e'+i),seq:base+(o++),acc:acc.id,date:d.date,type:'Transfer out',bill:x.inv,desc:x.desc,pay:x.cat,inA:0,outA:x.amount,src:'cashbook'});return}
+      const h=headFor(x.cat);
+      tx.push({id:'cb'+cbHash(key+'e'+i),seq:base+(o++),acc:acc.id,date:d.date,type:'Expense',bill:x.inv,desc:x.desc,pay:'→ '+h.name,inA:0,outA:x.amount,src:'cashbook'});
+      tx.push({id:'cb'+cbHash(key+'h'+i),seq:base+o,acc:h.id,date:d.date,type:'Expense',bill:x.inv,desc:x.desc,pay:'Cash · '+acc.name,inA:x.amount,outA:0,src:'cashbook'});});
+    d.outs.forEach((x,i)=>tx.push({id:'cb'+cbHash(key+'o'+i),seq:base+(o++),acc:acc.id,date:d.date,type:x.type,bill:'',desc:x.desc,pay:'',inA:0,outA:x.amount,src:'cashbook'}));
+  }
+  $('impGo').disabled=true;$('impBar').hidden=false;const bar=$('impBar').firstChild;
+  try{
+    await putMany('accounts',newAccs);
+    for(let i=0;i<tx.length;i+=200){await putMany('txns',tx.slice(i,i+200));const done=Math.min(tx.length,i+200);bar.style.width=(done/tx.length*100)+'%';$('impCount').textContent=`Imported ${done} of ${tx.length}…`}
+    const nh=new Set(tx.filter(t=>t.acc!==acc.id).map(t=>t.acc)).size;
+    month=D[D.length-1].date.slice(0,7);
+    toast(`Cash book imported · ${D.length} days · ${nh} expense ledgers · closing ${money(D[D.length-1].closing)}`,'ok',5000);
+    setTimeout(()=>{$('ovImp').classList.remove('on');$('impFile').value='';WB=null;CB=null;cbMap={};$('cbBody').hidden=true;$('cbNew').dataset.edited='';$('impCount').textContent='';$('impGo').textContent='Import rows';sel=acc.id;lastSel=null;go('a-'+acc.id)},500);
+  }catch(err){$('impErr').textContent='Import stopped: '+(err.message||err);$('impGo').disabled=false;toast('Import stopped.','err')}
+}
 
 /* ---------- styled Excel download ---------- */
 const XL={blue:'FF2F6DB5',ink:'FF1E2D3D',white:'FFFFFFFF',green:'FFE6F5EC',greenInk:'FF1E7B45',yel:'FFFFF5C7',yelInk:'FF8A6A00',head:'FFF0F3FA'};
