@@ -114,6 +114,12 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 #side .item.on{background:#fff;color:#1e3a8a;border-color:#fff;box-shadow:inset 4px 0 0 var(--c)}
 #side .item b.ex{color:#86efac}#side .item b.owe{color:#fca5a5}
 #side .item.on b.ex{color:var(--payInk)}#side .item.on b.owe{color:var(--warn)}
+#side .item.cat{padding:10px 12px}
+#side .item.cat>span{display:flex;align-items:center;gap:10px;font-weight:600;white-space:normal;overflow:visible;line-height:1.25;font-size:14px}
+#side .item.cat b{font-size:12.5px}
+#side .item.cat b{color:#fff;font-weight:700}
+#side .item.cat.on b{color:var(--c)}
+#side .cdot{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:7px;background:var(--c);color:#fff;font-style:normal;font-size:11.5px;font-weight:800}
 #side .empty-state{color:#c7d2fe}#side .empty-state b{color:#fff}
 #side .navs{display:grid;gap:6px;margin-bottom:14px}
 #side .nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:9px 12px;font-weight:600;color:#c7d2fe!important;color:var(--mut)}
@@ -257,8 +263,8 @@ main{padding:12px}
 <aside id="side" aria-label="Ledgers">
   <nav class="navs">
     <button class="tab nav" id="tDash" data-r=""><i>▦</i>Dashboard</button>
-    <button class="tab nav" id="tFunds" data-r="funds"><i>Σ</i>Funds position</button>
-    <button class="tab nav" id="tChq" data-r="cheques"><i>✎</i>Cheque book</button>
+    <button class="tab nav" id="tFunds" data-r="funds" hidden></button>
+    <button class="tab nav" id="tChq" data-r="cheques" hidden></button>
   </nav>
   <hr>
   <button class="pri" id="bNewAcc" style="width:100%;margin-bottom:10px">＋ New account</button>
@@ -721,6 +727,7 @@ function render(){
   else if(p==='pCat')renderCat(route.slice(2));
   else renderDash();
   renderList(p==='pAcc'?sel:null);
+  $('tDash').classList.toggle('on',p==='pDash');
   requestAnimationFrame(fitTables);
 }
 
@@ -732,7 +739,7 @@ function catTotals(){
   const funds=sum(['bank','tmoney','expense']),dep=sum(['deposit','invest']),adv=sum(['advance']),asset=sum(['asset']),loan=sum(['loan']);
   return {st,sum,cnt,funds,dep,adv,asset,loan,net:funds+dep+adv+asset-loan};
 }
-function renderDash(){
+function catValues(){
   const T=catTotals();
   const chq=chequeList(),pend=chq.filter(t=>(t.chqStatus||'Issued')==='Issued'),books=chqBooks();
   const depM=[...S.tx.values()].filter(t=>/^dep_/.test(t.id)&&t.date.slice(0,7)===month&&okAcc(t.acc)).reduce((s,t)=>s+(+t.outA||0),0);
@@ -747,11 +754,16 @@ function renderDash(){
     asset:[money(T.asset),T.cnt(['asset'])+' asset'+(T.cnt(['asset'])===1?'':'s')+(depM?' · depreciation '+money(depM):'')],
     loan:[money(T.loan),T.cnt(['loan'])+' loan'+(T.cnt(['loan'])===1?'':'s')+' outstanding'],
     adv:[money(T.adv),T.cnt(['advance'])+' ledger'+(T.cnt(['advance'])===1?'':'s')+' · to clear at month end']};
+  return V;
+}
+const catTarget=c=>c.id==='funds'?'funds':c.id==='cheque'?'cheques':'c-'+c.id;
+function renderDash(){
+  const V=catValues();
   if(!allAcc().length&&S.ready){
     $('dashBody').innerHTML=`<div class="card empty-state"><b>Start your books</b>Import an Excel sheet, or create your first account.<div class="row"><button class="pri" data-act="import">Import Excel</button><button data-new="">＋ New account</button><button data-act="sample">Try with sample data</button></div></div>`;
     return;
   }
-  $('dashBody').innerHTML='<div class="tiles">'+CATS.map((c,i)=>`<button class="tile" style="--c:${c.c}" data-go="${c.id==='funds'?'funds':c.id==='cheque'?'cheques':'c-'+c.id}"><span class="ic">${c.ic}</span><span class="no">${i+1}</span><span class="tl">${esc(c.label)}</span><b>${esc(V[c.id][0])}</b><small>${esc(V[c.id][1])}</small></button>`).join('')+'</div>';
+  $('dashBody').innerHTML='<div class="tiles">'+CATS.map((c,i)=>`<button class="tile" style="--c:${c.c}" data-go="${catTarget(c)}"><span class="ic">${c.ic}</span><span class="no">${i+1}</span><span class="tl">${esc(c.label)}</span><b>${esc(V[c.id][0])}</b><small>${esc(V[c.id][1])}</small></button>`).join('')+'</div>';
 }
 function renderCat(id){
   const c=CATS.find(x=>x.id===id);if(!c){go('');return}
@@ -788,10 +800,16 @@ $('pCat').onclick=e=>{if(e.target.closest('[data-back]')){go('');return}
 /* ---------- accounts list (left) ---------- */
 function renderList(active){
   const q=$('listSearch').value.trim().toLowerCase();
+  if(!q){
+    const p=pageOf(route),V=catValues();
+    const on=p==='pCat'?route.slice(2):p==='pFunds'?'funds':p==='pChq'?'cheque':p==='pAcc'&&okAcc(sel)?catOfKind(S.acc.get(sel).kind).id:'';
+    $('accList').innerHTML='<div class="gh"><span>Categories</span></div>'+CATS.map((c,i)=>`<div class="item cat${c.id===on?' on':''}" style="--c:${c.c}" data-go="${catTarget(c)}" tabindex="0" role="button"><span><i class="cdot">${i+1}</i>${esc(c.label)}</span><b>${esc(V[c.id][0])}</b></div>`).join('');
+    return;
+  }
   const html=ORDER.map(k=>{const list=accsOf(k).filter(a=>!q||(a.name+' '+noteText(a)).toLowerCase().includes(q));if(!list.length)return '';
     let tot=0;const items=list.map(a=>{const c=shown(a,stats(a,month));tot+=c;return `<div class="item${a.id===active?' on':''}" style="--c:${kColor(k)}" data-id="${esc(a.id)}" tabindex="0" role="button"><span>${esc(a.name)}</span><b class="${balCls(k,c)}">${money(c)}</b></div>`}).join('');
     return `<div class="gh" style="--c:${kColor(k)}"><span><i class="dot"></i>${KINDS[k].label}${k==='spend'?' · this month':''}</span><span class="${balCls(k,tot)}">${money(tot)}</span></div>`+items}).join('');
-  $('accList').innerHTML=html||`<div class="empty-state" style="padding:20px 8px">${allAcc().length?'No account matches.':'<b>No accounts yet</b>Tap “＋ New account” above to create one.'}</div>`;
+  $('accList').innerHTML=(html?'<div class="gh"><span>Ledgers matching “'+esc(q)+'”</span></div>'+html:'')||`<div class="empty-state" style="padding:20px 8px">${allAcc().length?'No ledger matches.':'<b>No accounts yet</b>Tap “＋ New account” above to create one.'}</div>`;
 }
 
 /* ---------- account ledger (right) ---------- */
@@ -1547,7 +1565,8 @@ $('dashBody').onclick=e=>{const tl=e.target.closest('.tile[data-go]');if(tl){go(
   const c=e.target.closest('.acard[data-id]');if(c){sel=c.dataset.id;go('a-'+c.dataset.id);return}
   const b=e.target.closest('button[data-act]');if(!b)return;
   if(b.dataset.act==='import')openImport();if(b.dataset.act==='accounts')go('accounts');if(b.dataset.act==='sample'){b.disabled=true;sample()}};
-$('accList').onclick=e=>{const it=e.target.closest('.item[data-id]');if(!it)return;sel=it.dataset.id;lastSel=null;sideClose();go('a-'+sel)};
+$('accList').onclick=e=>{const g=e.target.closest('.item[data-go]');if(g){sideClose();$('listSearch').value='';go(g.dataset.go);return}
+  const it=e.target.closest('.item[data-id]');if(!it)return;$('listSearch').value='';sel=it.dataset.id;lastSel=null;sideClose();go('a-'+sel)};
 function sideClose(){document.body.classList.remove('sideopen')}
 $('sideBtn').onclick=()=>document.body.classList.toggle('sideopen');
 $('scrim').onclick=sideClose;
