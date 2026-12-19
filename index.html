@@ -78,6 +78,16 @@ main{padding:16px 20px;width:100%;animation:pageIn .3s ease}
 .cbook .bar{margin-top:8px}.cbook .bar i{background:#0891b2}
 .cbook .x{position:absolute;right:8px;top:8px;width:28px;height:28px;padding:0;min-height:0;border:0;background:transparent;color:var(--mut)}
 #cfMsg{white-space:pre-line}
+.ctabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.ctabs button.on{background:var(--c);color:#fff;border-color:var(--c);font-weight:700}
+.ctabs select{width:auto}
+.cfil{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.cfil select{width:auto;max-width:260px}.cfil input{flex:1;min-width:160px}
+table.cmp td.cell{cursor:pointer;text-align:right}
+table.cmp td.cell:hover{outline:2px solid var(--c);outline-offset:-2px}
+table.cmp th.r,table.cmp td.r{text-align:right}
+table.cmp tfoot td{text-align:right}table.cmp tfoot td:first-child{text-align:left}
+tr[data-goacc]{cursor:pointer}
+.newc{color:var(--payInk);font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:18px}
 .stat{padding:14px 16px}
 .stat span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--mut)}
@@ -297,6 +307,7 @@ main{padding:12px}
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <div><div class="acc-kind" id="aKind"></div><span class="acc-title" id="aName"></span></div>
             <button class="pri" id="bEntry">＋ Add Entry</button>
+            <button id="bImpCB" title="Import this cash book from Excel. Only entries that are not in the app yet are added.">⬆ Import cash book</button>
             <button id="bDayCB" title="Download one day of this cash book in the daily format">⬇ Day cash book</button>
             <button id="bMonCB" title="Download the complete month of this cash book in the daily format">⬇ Month cash book</button>
             <button id="bTool" hidden></button>
@@ -326,6 +337,7 @@ main{padding:12px}
         <div class="minis" id="aMinis"></div>
         <div class="ledbar">
           <select id="aRange" aria-label="Show"><option value="all">All transactions</option><option value="month">Selected month only</option></select>
+          <select id="aSrc" aria-label="Cash book" hidden></select>
           <input id="aSearch" type="search" placeholder="Search date, type, bill, description, payment, cheque, amount…">
           <button id="aClear" hidden>Clear</button>
         </div>
@@ -527,6 +539,7 @@ const CATS=[
  {id:'asset',ic:'FA',label:'Fixed assets',kinds:['asset'],c:'#7c3aed'},
  {id:'loan',ic:'LN',label:'Loans & interest',kinds:['loan'],c:'#be123c'},
  {id:'adv',ic:'SA',label:'Staff advances & salary',kinds:['advance'],c:'#ea580c'}];
+const NEWL={bank:'bank account',tmoney:'T-Money account',expense:'cash book',spend:'expense particular',deposit:'deposit',invest:'investment',asset:'fixed asset',loan:'loan',advance:'staff advance ledger'};
 const catOfKind=k=>CATS.find(c=>c.kinds.includes(k))||CATS[0];
 const kColor=k=>catOfKind(k).c;
 /* extra settings (depreciation, loan terms…) are kept as JSON in the notes field */
@@ -609,6 +622,11 @@ const MONEY=['bank','tmoney','expense'];
 /* expense head kept in the payment field as "→ Head" */
 const headOf=t=>{const m=String(t?.pay||'').match(/→\s*(.+)$/);return m?m[1].trim():''};
 const payOnly=p=>String(p||'').replace(/\s*→.*$/,'').trim();
+/* where an expense came from: the cash book / bank named after "·" in its payment field */
+const srcOf=t=>{const m=String(t?.pay||'').match(/·\s*(.+)$/);return m?m[1].trim():'Direct entry'};
+let srcPreset=null,impPreset=null;
+const catTab={},catPer={},catF={};
+const normD=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
 const postAccs=()=>allAcc().filter(a=>POST.includes(a.kind));
 const findPost=name=>{const k=String(name||'').trim().toLowerCase();return k?postAccs().find(a=>a.name.trim().toLowerCase()===k)||null:null};
 const MIRT={spend:['Refund','Expense'],deposit:['Withdrawal','Deposit placed'],invest:['Sale / withdrawal','Investment'],asset:['Disposal / sale','Purchase'],loan:['Loan received','Repayment'],advance:['Recovered','Advance given']};
@@ -773,7 +791,7 @@ function renderCat(id){
   const totLabel={spend:'Spent in '+monthName(month),asset:'Book value',loan:'Outstanding',adv:'Outstanding advances'}[id]||'Balance at end of '+monthName(month);
   const tool={asset:['asset','Post depreciation for '+monthName(month)],loan:['loan','Post installments for '+monthName(month)],adv:['advance','Clear advances to salary · '+monthName(month)]}[id];
   $('catHead').innerHTML=`<div><button data-back style="padding:5px 12px;min-height:0;margin-bottom:10px">← Dashboard</button><div class="sub">${esc(c.ic)} · ${accs.length} account${accs.length===1?'':'s'}</div><h2>${esc(c.label)}</h2>
-    <div class="acts">${c.kinds.map(k=>`<button class="pri" data-new="${k}">＋ New ${esc(KINDS[k].label.replace(/s$/,'').toLowerCase())}</button>`).join('')}${tool?`<button data-tool="${tool[0]}">${esc(tool[1])}</button>`:''}</div></div>
+    <div class="acts">${c.kinds.map(k=>`<button class="pri" data-new="${k}">＋ New ${esc(NEWL[k]||KINDS[k].label.toLowerCase())}</button>`).join('')}${tool?`<button data-tool="${tool[0]}">${esc(tool[1])}</button>`:''}</div></div>
     <div class="tot"><span class="sub">${esc(totLabel)}</span><b>${money(tot)}</b></div>`;
   $('catNote').textContent={bank:'Tap a bank account to open its ledger.',tmoney:'Tap a T-Money account to open its ledger.',cash:'Each cash book with its balance. Tap one to see its transactions.',
     spend:'Every particular from the cash books, with what was spent in '+monthName(month)+'. Tap one to see its transactions.',
@@ -781,7 +799,7 @@ function renderCat(id){
     asset:'Each asset shows its book value and monthly depreciation. Use “Post depreciation” once a month.',
     loan:'Outstanding loans. “Post installments” takes the principal off each loan and puts the interest in the cash book or bank it is paid from.',
     adv:'Staff advances paid from the cash book (choose the advance ledger in “Post to”). At month end, “Clear advances to salary” books them to the salary expense with their details.'}[id]||'';
-  if(!accs.length){$('catBody').innerHTML=`<div class="card empty-state"><b>No ${esc(c.label.toLowerCase())} yet</b>Create one to start.<div class="row">${c.kinds.map(k=>`<button class="pri" data-new="${k}">＋ New ${esc(KINDS[k].label.replace(/s$/,'').toLowerCase())}</button>`).join('')}</div></div>`;return}
+  if(!accs.length){$('catBody').innerHTML=`<div class="card empty-state"><b>No ${esc(c.label.toLowerCase())} yet</b>Create one to start.<div class="row">${c.kinds.map(k=>`<button class="pri" data-new="${k}">＋ New ${esc(NEWL[k]||KINDS[k].label.toLowerCase())}</button>`).join('')}</div></div>`;return}
   const card=a=>{const s=T.st.get(a.id),K=KINDS[a.kind],v=shown(a,s);let extra='';
     if(a.kind==='spend')extra=`<span>Total to date ${money(s.close)}</span>`;
     else if(a.kind==='asset'){const d=depFor(a,month);extra=d.err?`<span>${esc(d.err)}</span>`:`<span>Depreciation ${money(d.amt)} / month</span>${d.exists?'<span>✓ posted</span>':''}`}
@@ -789,13 +807,85 @@ function renderCat(id){
     else if(a.kind==='advance'){const x=advFor(a,month);extra=`<span>To clear ${money(x.total)} → ${esc(x.head)}</span>`}
     else extra=`<span>${esc(K.inL)} ${money(s.ins)}</span><span>${esc(K.outL)} ${money(s.outs)}</span>`;
     return `<button class="acard" style="--c:${c.c}" data-id="${esc(a.id)}"><span class="lb">${a.kind==='spend'?'Spent in '+esc(monthName(month)):esc(K.bal)}</span><span class="nm">${esc(a.name)}</span><span class="amt ${balCls(a.kind,v)}">${money(v)}</span><span class="mv">${extra}</span></button>`};
+  if(id==='cash'||id==='spend'){
+    const tab=catTab[id]||'cards',per=catPer[id]||'month';
+    const tabs=`<div class="ctabs"><button data-tab="cards" class="${tab==='cards'?'on':''}">${id==='cash'?'Cash books':'Particulars'}</button><button data-tab="cmp" class="${tab==='cmp'?'on':''}">Compare${id==='cash'?' cash books':' by cash book'}</button><button data-tab="all" class="${tab==='all'?'on':''}">All transactions</button><span class="sp"></span>${tab!=='cards'?`<select data-per aria-label="Period"><option value="month"${per==='month'?' selected':''}>${esc(monthName(month))}</option><option value="all"${per==='all'?' selected':''}>All time</option></select>`:''}</div>`;
+    if(tab==='cmp'){$('catBody').innerHTML=tabs+(id==='cash'?cmpCash(per):cmpSpend(per));requestAnimationFrame(fitTables);return}
+    if(tab==='all'){$('catBody').innerHTML=tabs+allFilters(id)+'<div class="wrap"><table id="catAll"></table></div>';renderCatAll(id);return}
+    $('catBody').dataset.tabs=tabs;
+  }else $('catBody').dataset.tabs='';
   const list=id==='spend'?accs.slice().sort((a,b)=>shown(b,T.st.get(b.id))-shown(a,T.st.get(a.id))):accs;
-  $('catBody').innerHTML=c.kinds.length>1?c.kinds.map(k=>{const g=list.filter(a=>a.kind===k);return g.length?`<div class="subh">${esc(KINDS[k].label)} · ${money(T.sum([k]))}</div><div class="acards">${g.map(card).join('')}</div>`:''}).join('')
-    :`<div class="acards">${list.map(card).join('')}</div>`;
+  $('catBody').innerHTML=($('catBody').dataset.tabs||'')+(c.kinds.length>1?c.kinds.map(k=>{const g=list.filter(a=>a.kind===k);return g.length?`<div class="subh">${esc(KINDS[k].label)} · ${money(T.sum([k]))}</div><div class="acards">${g.map(card).join('')}</div>`:''}).join('')
+    :`<div class="acards">${list.map(card).join('')}</div>`);
+}
+const perRange=per=>per==='all'?['0000-00-00','9999-12-31']:[month+'-01',endOf(month)];
+/* expenses: particulars × cash books */
+function cmpSpend(per){
+  const [from,to]=perRange(per),heads=accsOf('spend'),cashN=accsOf('expense').map(a=>a.name);
+  const M=new Map(),srcSet=new Set(cashN);
+  for(const h of heads){const row={};for(const t of txOf(h.id)){if(t.date<from||t.date>to)continue;const s=srcOf(t);srcSet.add(s);row[s]=(row[s]||0)+tin(t)-tout(t)}M.set(h.id,row)}
+  const srcs=[...cashN,...[...srcSet].filter(x=>!cashN.includes(x)).sort()];
+  const rows=heads.map(h=>({h,row:M.get(h.id),tot:Object.values(M.get(h.id)).reduce((a,b)=>a+b,0)})).filter(x=>Math.abs(x.tot)>0.004).sort((a,b)=>b.tot-a.tot);
+  if(!rows.length)return '<div class="card empty-state"><b>No expenses in this period</b>Import a cash book or add expenses with “Post to”.</div>';
+  const used=srcs.filter(s=>rows.some(x=>Math.abs(x.row[s]||0)>0.004)||cashN.includes(s));
+  const colTot=s=>rows.reduce((a,x)=>a+(x.row[s]||0),0),grand=rows.reduce((a,x)=>a+x.tot,0),mx=Math.max(...rows.flatMap(x=>used.map(s=>x.row[s]||0)),1);
+  return `<p class="catnote" style="margin:0 2px 10px">Each particular split by the cash book (or bank) it was paid from. Tap an amount to see those transactions.</p><div class="wrap"><table class="cmp"><thead><tr><th>Particular</th>${used.map(s=>`<th class="r">${esc(s.replace(/\s+cash$/i,''))}</th>`).join('')}<th class="r">Total</th><th class="r">Share</th></tr></thead><tbody>`+
+    rows.map(x=>`<tr><td class="pr">${esc(x.h.name)}</td>${used.map(s=>{const v=x.row[s]||0;return `<td class="cell" data-head="${esc(x.h.id)}" data-src="${esc(s)}" style="background:color-mix(in srgb,var(--c) ${Math.round(Math.max(0,v)/mx*28)}%,transparent)">${v?money(v):'<span class="mut">–</span>'}</td>`}).join('')}<td class="cell" data-head="${esc(x.h.id)}" data-src=""><b>${money(x.tot)}</b></td><td class="r mut">${(x.tot/grand*100).toFixed(1)}%</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>Total</td>${used.map(s=>`<td>${money(colTot(s))}</td>`).join('')}<td>${money(grand)}</td><td>100%</td></tr></tfoot></table></div>`;
+}
+/* cash books side by side */
+function cmpCash(per){
+  const [from,to]=perRange(per),books=accsOf('expense');
+  if(!books.length)return '<div class="card empty-state"><b>No cash books yet</b></div>';
+  const isExp=t=>{const h=headOf(t);return h?(findPost(h)?.kind==='spend'):/^(Expense|Bill payment|Purchase)$/.test(t.type)};
+  const v=books.map(a=>{const ts=txOf(a.id).filter(t=>t.date>=from&&t.date<=to&&!isVoid(t));
+    const open=per==='all'?(+a.open||0):balBefore(a,from),rec=ts.reduce((s,t)=>s+(+t.inA||0),0),out=ts.reduce((s,t)=>s+(+t.outA||0),0),exp=ts.filter(isExp).reduce((s,t)=>s+(+t.outA||0),0);
+    return {a,open,rec,exp,oth:out-exp,close:open+rec-out,n:ts.length}});
+  const sum=k=>v.reduce((s,x)=>s+x[k],0);
+  const line=(l,k,cls)=>`<tr class="${cls||''}"><td>${l}</td>${v.map(x=>`<td class="r">${money(x[k])}</td>`).join('')}<td class="r"><b>${money(sum(k))}</b></td></tr>`;
+  return `<p class="catnote" style="margin:0 2px 10px">All cash books side by side for ${per==='all'?'all time':esc(monthName(month))}. Open “Expenses → Compare by cash book” to see each particular per cash book.</p><div class="wrap"><table class="cmp"><thead><tr><th></th>${v.map(x=>`<th class="r">${esc(x.a.name.replace(/\s+cash$/i,''))}</th>`).join('')}<th class="r">All cash books</th></tr></thead><tbody>`+
+    line('Opening balance','open')+line('Receipts','rec','pay')+line('Expenses','exp')+line('Other cash out (bank deposits, transfers)','oth')+line('<b>Closing balance</b>','close','subtot')+
+    `<tr><td class="mut">Entries</td>${v.map(x=>`<td class="r mut">${x.n}</td>`).join('')}<td class="r mut">${sum('n')}</td></tr></tbody></table></div>`;
+}
+function allFilters(id){
+  const F=catF[id]||(catF[id]={acc:'',head:'',q:''});
+  const books=accsOf('expense'),heads=accsOf('spend');
+  const srcs=id==='spend'?[...new Set(heads.flatMap(h=>txOf(h.id).map(srcOf)))].sort():[];
+  return `<div class="cfil">${id==='cash'?`<select data-f="acc"><option value="">All cash books</option>${books.map(a=>`<option value="${esc(a.id)}"${F.acc===a.id?' selected':''}>${esc(a.name)}</option>`).join('')}</select>`
+    :`<select data-f="acc"><option value="">All cash books / sources</option>${srcs.map(x=>`<option value="${esc(x)}"${F.acc===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+    <select data-f="head"><option value="">All particulars</option>${heads.map(h=>`<option value="${esc(h.name)}"${F.head===h.name?' selected':''}>${esc(h.name)}</option>`).join('')}</select>
+    <input data-f="q" type="search" placeholder="Search description, bill, amount…" value="${esc(F.q)}"></div>`;
+}
+function renderCatAll(id){
+  const F=catF[id],[from,to]=perRange(catPer[id]||'month'),q=F.q.trim().toLowerCase();let rows=[],tin_=0,tout_=0,n=0;
+  if(id==='cash'){
+    const books=accsOf('expense').filter(a=>!F.acc||a.id===F.acc);
+    const list=books.flatMap(a=>txOf(a.id).filter(t=>t.date>=from&&t.date<=to).map(t=>({a,t}))).sort((x,y)=>x.t.date.localeCompare(y.t.date)||(x.t.seq||0)-(y.t.seq||0));
+    for(const {a,t} of list){const h=headOf(t);if(F.head&&h!==F.head)continue;
+      if(q&&![fd(t.date),a.name,t.type,t.desc,t.bill,h,money(t.inA||t.outA)].join(' ').toLowerCase().includes(q))continue;
+      n++;tin_+=tin(t);tout_+=tout(t);if(rows.length<1500)rows.push(`<tr data-goacc="${esc(a.id)}"><td>${fd(t.date)}</td><td>${esc(a.name)}</td><td>${esc(t.type)}</td><td class="wrapc"><span class="pr">${esc(t.desc)}</span>${t.bill?`<span class="sub">${esc(t.bill)}</span>`:''}</td><td>${esc(h)}</td><td class="r">${t.inA?money(t.inA):''}</td><td class="r">${t.outA?money(t.outA):''}</td></tr>`)}
+    $('catAll').innerHTML=`<thead><tr><th>Date</th><th>Cash book</th><th>Type</th><th>Description / bill</th><th>Particular</th><th class="r">Received</th><th class="r">Paid out</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="7" class="empty">No transactions match.</td></tr>'}</tbody><tfoot><tr><td colspan="5">${n} transaction${n===1?'':'s'}${n>1500?' (first 1,500 shown)':''}</td><td class="r">${money(tin_)}</td><td class="r">${money(tout_)}</td></tr></tfoot>`;
+  }else{
+    const heads=accsOf('spend').filter(h=>!F.head||h.name===F.head);
+    const list=heads.flatMap(h=>txOf(h.id).filter(t=>t.date>=from&&t.date<=to).map(t=>({h,t}))).sort((x,y)=>x.t.date.localeCompare(y.t.date)||(x.t.seq||0)-(y.t.seq||0));
+    for(const {h,t} of list){const s=srcOf(t);if(F.acc&&s!==F.acc)continue;
+      if(q&&![fd(t.date),h.name,s,t.desc,t.bill,money(t.inA||t.outA)].join(' ').toLowerCase().includes(q))continue;
+      n++;tin_+=tin(t)-tout(t);if(rows.length<1500)rows.push(`<tr data-goacc="${esc(h.id)}" data-src="${esc(s)}"><td>${fd(t.date)}</td><td class="pr">${esc(h.name)}</td><td>${esc(s)}</td><td class="wrapc"><span>${esc(t.desc)}</span>${t.bill?`<span class="sub">${esc(t.bill)}</span>`:''}</td><td class="r"><b>${money(tin(t)-tout(t))}</b></td></tr>`)}
+    $('catAll').innerHTML=`<thead><tr><th>Date</th><th>Particular</th><th>Cash book / source</th><th>Description / bill</th><th class="r">Amount</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="5" class="empty">No transactions match.</td></tr>'}</tbody><tfoot><tr><td colspan="4">${n} transaction${n===1?'':'s'}${n>1500?' (first 1,500 shown)':''}</td><td class="r">${money(tin_)}</td></tr></tfoot>`;
+  }
+  requestAnimationFrame(fitTables);
 }
 $('pCat').onclick=e=>{if(e.target.closest('[data-back]')){go('');return}
+  const id=route.slice(2);
+  const tb=e.target.closest('[data-tab]');if(tb){catTab[id]=tb.dataset.tab;renderCat(id);return}
+  const cl=e.target.closest('td.cell[data-head]');if(cl){srcPreset=cl.dataset.src||null;sel=cl.dataset.head;lastSel=null;$('aRange').value='all';go('a-'+sel);return}
+  const rw=e.target.closest('tr[data-goacc]');if(rw){srcPreset=rw.dataset.src||null;sel=rw.dataset.goacc;lastSel=null;go('a-'+sel);return}
   const t=e.target.closest('[data-tool]');if(t){runTool(t.dataset.tool);return}
   const c=e.target.closest('.acard[data-id]');if(c){sel=c.dataset.id;lastSel=null;go('a-'+c.dataset.id)}};
+$('pCat').onchange=e=>{const id=route.slice(2);
+  if(e.target.matches('[data-per]')){catPer[id]=e.target.value;renderCat(id);return}
+  const f=e.target.closest('[data-f]');if(f&&catF[id]&&f.dataset.f!=='q'){catF[id][f.dataset.f]=f.value;renderCatAll(id)}};
+$('pCat').oninput=e=>{const id=route.slice(2),f=e.target.closest('[data-f="q"]');if(f&&catF[id]){catF[id].q=f.value;renderCatAll(id)}};
 
 /* ---------- accounts list (left) ---------- */
 function renderList(active){
@@ -817,14 +907,14 @@ function renderAccount(){
   const a=S.acc.get(sel);
   $('noAcc').hidden=!!a;$('accView').hidden=!a;if(!a)return;
   const K=KINDS[a.kind];
-  if(lastSel!==sel){lastSel=sel;$('aSearch').value='';closeEntry(true);
+  if(lastSel!==sel){$('aSrc').value='';$('aSrc').dataset.pre=srcPreset||'';srcPreset=null;lastSel=sel;$('aSearch').value='';closeEntry(true);
     const st0=month+'-01',en0=endOf(month),tx0=txOf(sel);
     $('aRange').value='all';}
   $('aKind').textContent=K.label+(noteText(a)?' · '+noteText(a):'');
   $('sr').style.setProperty('--c',kColor(a.kind));
   const tl={asset:'Post depreciation · '+monthName(month),loan:'Post installment · '+monthName(month),advance:'Clear to salary · '+monthName(month)}[a.kind];
   $('bTool').hidden=!tl;if(tl)$('bTool').textContent=tl;
-  $('bDayCB').hidden=$('bMonCB').hidden=!MONEY.includes(a.kind);
+  $('bDayCB').hidden=$('bMonCB').hidden=!MONEY.includes(a.kind);$('bImpCB').hidden=a.kind!=='expense';
   $('bDayCB').textContent=a.kind==='expense'?'⬇ Day cash book':'⬇ Day sheet';$('bMonCB').textContent=a.kind==='expense'?'⬇ Month cash book':'⬇ Month sheets';$('aName').textContent=a.name;
   $('eInL').textContent=K.inL;$('eOutL').textContent=K.outL;
   const s=stats(a,month),all=$('aRange').value==='all',fin=all?s.all:s.close;
@@ -833,11 +923,17 @@ function renderAccount(){
   $('aMinis').innerHTML=all?'':[['Brought forward',s.bf],[K.inL,s.ins],[K.outL,s.outs],[K.bal,s.close]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${money(v)}</b></div>`).join('');
   const q=$('aSearch').value.trim().toLowerCase();$('aClear').hidden=!q;
   const start=month+'-01',end=endOf(month),list=txOf(sel);
+  /* expense ledgers: filter by the cash book the expense came from */
+  $('aSrc').hidden=a.kind!=='spend';let src='';
+  if(a.kind==='spend'){const srcs=[...new Set(list.map(srcOf))].sort(),cur=$('aSrc').dataset.pre||$('aSrc').value;
+    $('aSrc').innerHTML='<option value="">All cash books / sources</option>'+srcs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    if(cur&&!srcs.includes(cur))$('aSrc').insertAdjacentHTML('beforeend',`<option value="${esc(cur)}">${esc(cur)}</option>`);if(cur)$('aSrc').value=cur;$('aSrc').dataset.pre='';src=$('aSrc').value;}
   let run=+a.open||0,rows='',n=0,tIn=0,tOut=0;
-  if(!all){for(const t of list)if(t.date<start)run+=tin(t)-tout(t)}
+  if(src)run=0;else if(!all){for(const t of list)if(t.date<start)run+=tin(t)-tout(t)}
   const bf=`<tr class="bf"><td>${all?'':fd(start)}</td><td colspan="5">${all?'Opening balance':'Brought forward'}</td><td class="r"><b>${money(run)}</b></td><td></td></tr>`;
   for(const t of list){
     if(!all&&(t.date<start||t.date>end))continue;
+    if(src&&srcOf(t)!==src)continue;
     run+=tin(t)-tout(t);
     const dir=(K.types.find(x=>x[0]===t.type)||[])[1]||(t.inA?'in':'out');
     const cells=[fd(t.date),t.type,t.bill,t.desc,t.pay,t.chqNo,t.chqStatus,t.inA?money(t.inA):'',t.outA?money(t.outA):'',money(run)];
@@ -846,8 +942,8 @@ function renderAccount(){
     rows+=`<tr class="${rowKind(a.kind,t)}${isVoid(t)?' void':''}${t.id===flashId?' flash':''}"><td>${fd(t.date)}</td><td><span class="bd ${dir}">${esc(t.type)}</span></td><td class="wrapc"><span class="pr">${esc(t.desc)}</span>${t.bill?`<span class="sub">${esc(t.bill)}</span>`:''}</td><td class="wrapc">${esc(t.pay)}${t.chqNo?`<span class="sub">Chq ${esc(t.chqNo)} <span class="st st-${esc(t.chqStatus||'Issued')}">${esc(t.chqStatus||'Issued')}</span></span>`:''}</td><td class="r">${t.inA?money(t.inA):''}</td><td class="r">${t.outA?money(t.outA):''}</td><td class="r"><b>${money(run)}</b></td><td><span class="actions"><button class="more" data-tx="${esc(t.id)}" aria-label="Entry actions">＋</button></span></td></tr>`;
   }
   $('aTable').innerHTML=`<thead><tr><th>Date</th><th>Type</th><th>Description / bill</th><th>Payment details / cheque</th><th class="r">${esc(K.inL)}</th><th class="r">${esc(K.outL)}</th><th class="r">Balance</th><th></th></tr></thead>
-    <tbody>${q?'':bf}${rows||`<tr><td colspan="8" class="empty">${q?'No entries match your search.':'No entries in this period. Click “＋ Add Entry” to record one.'}</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="4">${n} entr${n===1?'y':'ies'}</td><td class="r">${money(tIn)}</td><td class="r">${money(tOut)}</td><td class="r">${q?'':money(fin)}</td><td></td></tr></tfoot>`;
+    <tbody>${q||src?'':bf}${rows||`<tr><td colspan="8" class="empty">${q?'No entries match your search.':'No entries in this period. Click “＋ Add Entry” to record one.'}</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="4">${n} entr${n===1?'y':'ies'}</td><td class="r">${money(tIn)}</td><td class="r">${money(tOut)}</td><td class="r">${q?'':money(src?run:fin)}</td><td></td></tr></tfoot>`;
 }
 
 /* entry panel */
@@ -1118,7 +1214,8 @@ function preview(){
   $('impCount').textContent=list.length?`${list.length} row${list.length===1?'':'s'} ready${list.length>30?' (first 30 shown)':''}`:'No rows with an amount found yet: check the column matches.';
   $('impGo').disabled=!list.length||!!msg;
 }
-function openImport(){
+function openImport(preset){
+  impPreset=preset&&preset.acc?preset:null;
   $('impAcc').innerHTML=allAcc().sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${KINDS[a.kind].label})</option>`).join('');
   if(sel&&okAcc(sel)&&pageOf(route)==='pAcc')$('impAcc').value=sel;
   $('impMode').value=allAcc().length?'existing':'new';impTarget();$('impErr').textContent='';$('impBar').hidden=true;
@@ -1272,20 +1369,42 @@ function renderCB(){
   $('cbAcc').innerHTML='<option value="__new">＋ New cash account</option>'+opts.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} (${esc(KINDS[a.kind].label)})</option>`).join('');
   if(!$('cbNew').dataset.edited)$('cbNew').value=cbSuggestName(CB.file);
   const match=opts.find(a=>a.name.trim().toLowerCase()===$('cbNew').value.trim().toLowerCase());
-  $('cbAcc').value=(cur&&[...$('cbAcc').options].some(o=>o.value===cur))?cur:(match?match.id:'__new');
+  const pre=impPreset&&[...$('cbAcc').options].some(o=>o.value===impPreset.acc)?impPreset.acc:null;
+  $('cbAcc').value=(cur&&[...$('cbAcc').options].some(o=>o.value===cur))?cur:(match?match.id:(pre||'__new'));
   cbHint();
+  const plan=cbPlan(cbTargetId());CB.plan=plan;
+  $('cbSum').innerHTML+=`<br><b class="newc">${plan.nNew} new entr${plan.nNew===1?'y':'ies'}</b> will be added${plan.nOld?` · <b>${plan.nOld}</b> already in the app will be skipped (same day, same amount)`:''}.`;
   // categories
-  const cats={};for(const d of D)for(const x of d.expenses){const c=cats[x.cat]||(cats[x.cat]={n:0,amt:0});c.n++;c.amt+=x.amount}
+  const cats={};D.forEach((d,di)=>d.expenses.forEach((x,i)=>{const c=cats[x.cat]||(cats[x.cat]={n:0,amt:0,nw:0});c.n++;c.amt+=x.amount;if(plan.days[di].isNew['e'+i])c.nw++}));
   for(const k of Object.keys(cats))if(!cbMap[k])cbMap[k]={name:k,mode:cbIsTransfer(k)?'xfer':'exp'};
   const keys=Object.keys(cats).sort((a,b)=>cats[b].amt-cats[a].amt);
-  $('cbCats').innerHTML=`<thead><tr><th>Heading in the cash book</th><th class="r">Lines</th><th class="r">Amount</th><th>Import as</th><th>Expense ledger name</th></tr></thead><tbody>`+
-    keys.map(k=>`<tr class="${cbMap[k].mode==='xfer'?'xfer':''}"><td>${esc(k)}</td><td class="r">${cats[k].n}</td><td class="r">${money(cats[k].amt)}</td><td><select data-cat="${esc(k)}" data-f="mode"><option value="exp"${cbMap[k].mode==='exp'?' selected':''}>Expense</option><option value="xfer"${cbMap[k].mode==='xfer'?' selected':''}>Transfer</option></select></td><td><input data-cat="${esc(k)}" data-f="name" value="${esc(cbMap[k].name)}"${cbMap[k].mode==='xfer'?' disabled':''}></td></tr>`).join('')+'</tbody>';
+  $('cbCats').innerHTML=`<thead><tr><th>Heading in the cash book</th><th class="r">New</th><th class="r">Lines</th><th class="r">Amount</th><th>Import as</th><th>Expense ledger name</th></tr></thead><tbody>`+
+    keys.map(k=>`<tr class="${cbMap[k].mode==='xfer'?'xfer':''}"><td>${esc(k)}</td><td class="r${cats[k].nw?' newc':''}">${cats[k].nw}</td><td class="r">${cats[k].n}</td><td class="r">${money(cats[k].amt)}</td><td><select data-cat="${esc(k)}" data-f="mode"><option value="exp"${cbMap[k].mode==='exp'?' selected':''}>Expense</option><option value="xfer"${cbMap[k].mode==='xfer'?' selected':''}>Transfer</option></select></td><td><input data-cat="${esc(k)}" data-f="name" value="${esc(cbMap[k].name)}"${cbMap[k].mode==='xfer'?' disabled':''}></td></tr>`).join('')+'</tbody>';
   // days
-  $('cbDays').innerHTML=`<thead><tr><th>Date</th><th class="r">Opening</th><th class="r">Receipts</th><th class="r">Expenses</th><th class="r">Other out</th><th class="r">Closing</th><th class="r">In file</th><th></th></tr></thead><tbody>`+
-    D.map(d=>`<tr><td>${esc(fd(d.date))}</td><td class="r">${money(d.opening)}</td><td class="r">${money(d.inTot)}</td><td class="r">${money(d.expTot)}</td><td class="r">${money(d.outTot)}</td><td class="r"><b>${money(d.closing)}</b></td><td class="r">${d.closingFile==null?'—':money(d.closingFile)}</td><td>${d.ok===null?'':d.ok?'<span class="okc">✓</span>':'<span class="bad">≠</span>'}${d.chain===false?' <span class="bad" title="Opening does not match the previous day\'s closing">opening ≠ previous closing</span>':''}</td></tr>`).join('')+'</tbody>';
+  $('cbDays').innerHTML=`<thead><tr><th>Date</th><th class="r">Opening</th><th class="r">Receipts</th><th class="r">Expenses</th><th class="r">Other out</th><th class="r">Closing</th><th class="r">In file</th><th></th><th class="r">New</th></tr></thead><tbody>`+
+    D.map((d,di)=>`<tr><td>${esc(fd(d.date))}</td><td class="r">${money(d.opening)}</td><td class="r">${money(d.inTot)}</td><td class="r">${money(d.expTot)}</td><td class="r">${money(d.outTot)}</td><td class="r"><b>${money(d.closing)}</b></td><td class="r">${d.closingFile==null?'—':money(d.closingFile)}</td><td>${d.ok===null?'':d.ok?'<span class="okc">✓</span>':'<span class="bad">≠</span>'}${d.chain===false?' <span class="bad" title="Opening does not match the previous day\'s closing">opening ≠ previous closing</span>':''}</td><td class="r${plan.days[di].nNew?' newc':''}">${plan.days[di].nNew} / ${plan.days[di].n}</td></tr>`).join('')+'</tbody>';
   const n=D.reduce((t,d)=>t+d.receipts.length+d.expenses.length+d.outs.length,0);
-  $('impCount').textContent=`${n} cash entries over ${D.length} days, ${new Set(keys.filter(k=>cbMap[k].mode==='exp').map(k=>cbMap[k].name.trim().toLowerCase())).size} expense ledgers`;
-  $('impGo').textContent='Import cash book';$('impGo').disabled=!n;
+  $('impCount').textContent=plan.nNew?`${plan.nNew} new of ${n} entries over ${D.length} days`:'Nothing new: every entry in this file is already in the app.';
+  $('impGo').textContent=plan.nOld?'Import '+plan.nNew+' new entr'+(plan.nNew===1?'y':'ies'):'Import cash book';$('impGo').disabled=!plan.nNew;
+}
+function cbTargetId(){const v=$('cbAcc').value;if(v&&v!=='__new')return v;
+  const name=($('cbNew').value.trim()||cbSuggestName(CB.file)).toLowerCase();const a=allAcc().find(x=>x.kind==='expense'&&x.name.trim().toLowerCase()===name);return a?a.id:null}
+/* which lines of the file are already in the app: same day, same amount, same direction (an exact earlier import counts first) */
+function cbPlan(accId){
+  const ex=new Map();if(accId)for(const t of txOf(accId)){if(!ex.has(t.date))ex.set(t.date,[]);ex.get(t.date).push({t,used:false})}
+  let nNew=0,nOld=0;const days=[];
+  for(const d of CB.days){const key=(accId||'new')+'|'+d.date+'|'+d.sheet+'|',pool=ex.get(d.date)||[];
+    const L=[...d.receipts.map((x,i)=>({k:'r',i,dir:'in',amt:x.amount,desc:x.desc,id:'cb'+cbHash(key+'r'+i)})),
+      ...d.expenses.map((x,i)=>({k:'e',i,dir:'out',amt:x.amount,desc:x.desc,cat:x.cat,id:'cb'+cbHash(key+'e'+i)})),
+      ...d.outs.map((x,i)=>({k:'o',i,dir:'out',amt:x.amount,desc:x.desc,id:'cb'+cbHash(key+'o'+i)}))];
+    for(const l of L){const e=pool.find(e=>!e.used&&e.t.id===l.id);if(e){e.used=true;l.old=true}}
+    for(const l of L){if(l.old)continue;const amtOf=t=>l.dir==='in'?(+t.inA||0):(+t.outA||0);
+      const c=pool.filter(e=>!e.used&&Math.abs(amtOf(e.t)-l.amt)<0.005);
+      const e=c.find(e=>normD(e.t.desc)===normD(l.desc))||c[0];if(e){e.used=true;l.old=true}}
+    const isNew={};for(const l of L){isNew[l.k+l.i]=!l.old;l.old?nOld++:nNew++}
+    days.push({isNew,nNew:L.filter(l=>!l.old).length,n:L.length});
+  }
+  return {days,nNew,nOld};
 }
 function cbHint(){
   const v=$('cbAcc').value,first=CB.days[0];$('cbNewL').hidden=v!=='__new';
@@ -1296,7 +1415,7 @@ function cbHint(){
   $('cbOpenHint').innerHTML=Math.abs(diff)<0.5?`<span class="okc">✓</span> The account's balance before ${esc(fd(first.date))} (${money(b)}) matches the cash book's opening.`
     :`<span class="bad">Check:</span> the account's balance before ${esc(fd(first.date))} is ${money(b)}, but the cash book opens with ${money(first.opening)} (difference ${money(diff)}). The entries will still be added; you may want to adjust the opening balance with Edit account afterwards.`;
 }
-$('cbAcc').onchange=cbHint;
+$('cbAcc').onchange=()=>renderCB();$('cbNew').onchange=()=>renderCB();
 $('cbNew').oninput=()=>{$('cbNew').dataset.edited='1'};
 $('cbCats').onchange=e=>{const el=e.target.closest('[data-cat]');if(!el)return;cbMap[el.dataset.cat][el.dataset.f]=el.value;if(el.dataset.f==='mode')renderCB()};
 $('cbCats').oninput=e=>{const el=e.target.closest('input[data-cat]');if(el)cbMap[el.dataset.cat].name=el.value};
@@ -1313,15 +1432,16 @@ async function cbImport(){
   const heads=new Map(postAccs().map(a=>[a.name.trim().toLowerCase(),a]));const newAccs=[acc];
   const headFor=cat=>{const nm=(prefix+(cbMap[cat].name||cat).trim()).trim();const k=nm.toLowerCase();if(heads.has(k))return heads.get(k);
     const h={id:uid('a'),created:Date.now(),name:nm,kind:'spend',open:0,note:'From cash book'};heads.set(k,h);newAccs.push(h);return h};
-  const tx=[];
-  for(const d of D){let o=0;const base=Number(d.date.replace(/-/g,''))*10000,key=acc.id+'|'+d.date+'|'+d.sheet+'|';
-    d.receipts.forEach((x,i)=>tx.push({id:'cb'+cbHash(key+'r'+i),seq:base+(o++),acc:acc.id,date:d.date,type:'Cash received',bill:x.no,desc:x.desc,pay:'',inA:x.amount,outA:0,src:'cashbook'}));
-    d.expenses.forEach((x,i)=>{const m=cbMap[x.cat];
+  const tx=[];const plan=cbPlan(S.acc.has(acc.id)?acc.id:null);
+  for(const [di,d] of D.entries()){let o=0;const base=Number(d.date.replace(/-/g,''))*10000,key=(S.acc.has(acc.id)?acc.id:'new')+'|'+d.date+'|'+d.sheet+'|',isNew=plan.days[di].isNew;
+    o=txOf(acc.id).filter(t=>t.date===d.date).length;
+    d.receipts.forEach((x,i)=>isNew['r'+i]&&tx.push({id:'cb'+cbHash(key+'r'+i),seq:base+(o++),acc:acc.id,date:d.date,type:'Cash received',bill:x.no,desc:x.desc,pay:'',inA:x.amount,outA:0,src:'cashbook'}));
+    d.expenses.forEach((x,i)=>{if(!isNew['e'+i])return;const m=cbMap[x.cat];
       if(m.mode==='xfer'){tx.push({id:'cb'+cbHash(key+'e'+i),seq:base+(o++),acc:acc.id,date:d.date,type:'Transfer out',bill:x.inv,desc:x.desc,pay:x.cat,inA:0,outA:x.amount,src:'cashbook'});return}
       const h=headFor(x.cat);
       tx.push({id:'cb'+cbHash(key+'e'+i),seq:base+(o++),acc:acc.id,date:d.date,type:'Expense',bill:x.inv,desc:x.desc,pay:'→ '+h.name,inA:0,outA:x.amount,src:'cashbook'});
       tx.push({id:'cb'+cbHash(key+'h'+i),seq:base+o,acc:h.id,date:d.date,type:'Expense',bill:x.inv,desc:x.desc,pay:'Cash · '+acc.name,inA:x.amount,outA:0,src:'cashbook'});});
-    d.outs.forEach((x,i)=>tx.push({id:'cb'+cbHash(key+'o'+i),seq:base+(o++),acc:acc.id,date:d.date,type:x.type,bill:'',desc:x.desc,pay:'',inA:0,outA:x.amount,src:'cashbook'}));
+    d.outs.forEach((x,i)=>isNew['o'+i]&&tx.push({id:'cb'+cbHash(key+'o'+i),seq:base+(o++),acc:acc.id,date:d.date,type:x.type,bill:'',desc:x.desc,pay:'',inA:0,outA:x.amount,src:'cashbook'}));
   }
   $('impGo').disabled=true;$('impBar').hidden=false;const bar=$('impBar').firstChild;
   try{
@@ -1329,7 +1449,7 @@ async function cbImport(){
     for(let i=0;i<tx.length;i+=200){await putMany('txns',tx.slice(i,i+200));const done=Math.min(tx.length,i+200);bar.style.width=(done/tx.length*100)+'%';$('impCount').textContent=`Imported ${done} of ${tx.length}…`}
     const nh=new Set(tx.filter(t=>t.acc!==acc.id).map(t=>t.acc)).size;
     month=D[D.length-1].date.slice(0,7);
-    toast(`Cash book imported · ${D.length} days · ${nh} expense ledgers · closing ${money(D[D.length-1].closing)}`,'ok',5000);
+    toast(`Cash book imported · ${tx.filter(t=>t.acc===acc.id).length} new entries${plan.nOld?' · '+plan.nOld+' already there, skipped':''} · ${nh} expense ledgers · closing ${money(D[D.length-1].closing)}`,'ok',6000);
     setTimeout(()=>{$('ovImp').classList.remove('on');$('impFile').value='';WB=null;CB=null;cbMap={};$('cbBody').hidden=true;$('cbNew').dataset.edited='';$('impCount').textContent='';$('impGo').textContent='Import rows';sel=acc.id;lastSel=null;go('a-'+acc.id)},500);
   }catch(err){$('impErr').textContent='Import stopped: '+(err.message||err);$('impGo').disabled=false;toast('Import stopped.','err')}
 }
@@ -1572,7 +1692,8 @@ $('sideBtn').onclick=()=>document.body.classList.toggle('sideopen');
 $('scrim').onclick=sideClose;
 $('accList').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('.item'))e.target.click()};
 $('listSearch').oninput=()=>renderList(pageOf(route)==='pAcc'?sel:null);
-$('aRange').onchange=render;$('aSearch').oninput=()=>{renderAccount();fitTables()};$('aClear').onclick=()=>{$('aSearch').value='';renderAccount()};
+$('aRange').onchange=render;$('aSrc').onchange=()=>{renderAccount();fitTables()};
+$('bImpCB').onclick=()=>openImport({acc:sel});$('aSearch').oninput=()=>{renderAccount();fitTables()};$('aClear').onclick=()=>{$('aSearch').value='';renderAccount()};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('sideopen')){sideClose();return}if($('menu').classList.contains('open')){closeMenu();return}const ov=document.querySelector('.ov.on');if(ov){if(ov.id!=='ovConfirm')ov.classList.remove('on');return}if(entryOpen){closeEntry();return}});
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovConfirm')o.classList.remove('on')});
 
